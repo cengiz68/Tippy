@@ -9,7 +9,7 @@
     "start": "next start",
     "test": "vitest run",
     "sync": "NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1 tsx scripts/sync.ts",
-    "backtest": "tsx scripts/backtest.ts",
+    "learn": "tsx scripts/learn.ts",
     "import-history": "NODE_USE_ENV_PROXY=1 tsx scripts/import-history.ts"
   },
   "dependencies": {

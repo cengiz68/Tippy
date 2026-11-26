@@ -8,7 +8,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -42,6 +42,11 @@ jobs:
           FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
 
+      - name: Aus Fehlern lernen (einmal pro Woche)
+        run: |
+          npm run learn -- --if-due
+          if ! git diff --quiet -- data/; then npm run sync; fi
+
       - run: npm test
 
       - name: Webseite bauen
@@ -56,6 +61,16 @@ jobs:
             data/tippwert.db*
             data/cache
           key: tippwert-data-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Gelerntes speichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/params.json data/params-nat.json data/backtest.json data/model-log.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Modell hat dazugelernt"
+            git pull --rebase && git push
+          fi
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

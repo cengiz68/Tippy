@@ -2,7 +2,7 @@ import { expectedScore } from "./elo";
 import { scoreMatrix, summarize } from "./poisson";
 import { confidence } from "./confidence";
 import type { RatingState } from "./ratings";
-import type { Factor, FixtureInput, Prediction, Probs } from "./types";
+import type { Factor, FixtureInput, MatchRecord, Prediction, Probs, TeamSnapshot } from "./types";
 
 export interface ModelParams {
   homeAdvElo: number;
@@ -18,6 +18,10 @@ export interface ModelParams {
   h2hWeight: number;
   absenceWeight: number;
   playerFormWeight: number;
+  /** calibration: >1 makes probabilities less extreme, <1 more extreme */
+  temperature: number;
+  /** calibration: log-shift of the draw probability */
+  drawShift: number;
 }
 
 export const DEFAULT_PARAMS: ModelParams = {
@@ -32,6 +36,8 @@ export const DEFAULT_PARAMS: ModelParams = {
   h2hWeight: 0.03,
   absenceWeight: 0.18,
   playerFormWeight: 0.08,
+  temperature: 1,
+  drawShift: 0,
 };
 
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
@@ -45,9 +51,35 @@ function probsOf(lh: number, la: number, rho: number) {
   return summarize(scoreMatrix(lh, la, rho));
 }
 
+/** probability calibration learned from past mistakes (temperature scaling + draw correction) */
+export function calibrate(p: Probs, temperature = 1, drawShift = 0): Probs {
+  if (temperature === 1 && drawShift === 0) return p;
+  const t = 1 / temperature;
+  const h = Math.pow(p.home, t), d = Math.pow(p.draw, t) * Math.exp(drawShift), a = Math.pow(p.away, t);
+  const z = h + d + a;
+  return { home: h / z, draw: d / z, away: a / z };
+}
+
+export interface MatchContext {
+  sh: TeamSnapshot;
+  sa: TeamSnapshot;
+  h2h: MatchRecord[];
+}
+
+export function contextFor(state: RatingState, fx: FixtureInput): MatchContext {
+  return {
+    sh: state.snapshot(fx.home, fx.date),
+    sa: state.snapshot(fx.away, fx.date),
+    h2h: state.headToHead(fx.home, fx.away, 6, 1500, fx.date),
+  };
+}
+
 export function predict(state: RatingState, fx: FixtureInput, params: ModelParams = DEFAULT_PARAMS): Prediction {
-  const sh = state.snapshot(fx.home, fx.date);
-  const sa = state.snapshot(fx.away, fx.date);
+  return predictFrom(contextFor(state, fx), fx, params);
+}
+
+export function predictFrom(ctx: MatchContext, fx: FixtureInput, params: ModelParams = DEFAULT_PARAMS): Prediction {
+  const { sh, sa } = ctx;
   const neutral = !!fx.neutral;
   const muH = neutral ? params.muNeutral : params.muHome;
   const muA = neutral ? params.muNeutral : params.muAway;
@@ -93,7 +125,7 @@ export function predict(state: RatingState, fx: FixtureInput, params: ModelParam
   }
 
   // 4) head to head
-  const h2h = state.headToHead(fx.home, fx.away, 6, 1500, fx.date);
+  const h2h = ctx.h2h;
   if (params.h2hWeight && h2h.length >= 2) {
     const gd = h2h.reduce((s, m) => s + (m.home === fx.home ? m.hg - m.ag : m.ag - m.hg), 0) / h2h.length;
     const g = clamp(gd, -2, 2);
@@ -130,7 +162,17 @@ export function predict(state: RatingState, fx: FixtureInput, params: ModelParam
   }
 
   const final = probsOf(lh, la, params.rho);
-  const probs = { home: final.home, draw: final.draw, away: final.away };
+  const raw = { home: final.home, draw: final.draw, away: final.away };
+  const probs = calibrate(raw, params.temperature ?? 1, params.drawShift ?? 0);
+  if (probs !== raw) {
+    factors.push({
+      key: "calibration",
+      label: "Lernkorrektur",
+      detail: "Ausgleich für systematische Fehler aus früheren Tipps",
+      deltaHome: pct(probs.home - raw.home),
+      deltaAway: pct(probs.away - raw.away),
+    });
+  }
   const tip = probs.home >= probs.draw && probs.home >= probs.away ? "1" : probs.away >= probs.draw ? "2" : "X";
   const dcs = [
     { tip: "1X" as const, p: probs.home + probs.draw },

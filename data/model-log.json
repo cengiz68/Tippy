@@ -1,0 +1,80 @@
+[
+  {
+    "date": "2026-11-26T20:36:34.471Z",
+    "kind": "club",
+    "nTrain": 2813,
+    "nValid": 626,
+    "adopted": false,
+    "current": {
+      "n": 626,
+      "accuracy": 0.5638977635782748,
+      "brier": 0.5582071535404398,
+      "logLoss": 0.9459637857302129
+    },
+    "candidate": {
+      "n": 626,
+      "accuracy": 0.560702875399361,
+      "brier": 0.5586070922126407,
+      "logLoss": 0.947181880135371
+    },
+    "changes": {
+      "homeAdvElo": [
+        60,
+        45
+      ],
+      "h2hWeight": [
+        0.03,
+        0
+      ],
+      "rho": [
+        -0.1,
+        0
+      ],
+      "drawShift": [
+        0,
+        -0.1
+      ]
+    }
+  },
+  {
+    "date": "2026-11-26T20:36:34.471Z",
+    "kind": "nat",
+    "nTrain": 936,
+    "nValid": 573,
+    "adopted": true,
+    "current": {
+      "n": 573,
+      "accuracy": 0.5933682373472949,
+      "brier": 0.5224245807946435,
+      "logLoss": 0.8884974073686412
+    },
+    "candidate": {
+      "n": 573,
+      "accuracy": 0.5968586387434555,
+      "brier": 0.5182603923763106,
+      "logLoss": 0.881997501170159
+    },
+    "changes": {
+      "eloWeight": [
+        0.7,
+        0.9
+      ],
+      "homeAdvElo": [
+        60,
+        45
+      ],
+      "h2hWeight": [
+        0.03,
+        0.04
+      ],
+      "rho": [
+        -0.1,
+        0
+      ],
+      "temperature": [
+        1,
+        0.9
+      ]
+    }
+  }
+]

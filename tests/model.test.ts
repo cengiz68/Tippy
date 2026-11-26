@@ -133,3 +133,19 @@ describe("stale data", () => {
     expect(stale.reasons.join(" ")).toMatch(/69 Tagen/);
   });
 });
+
+import { calibrate } from "@/model/predict";
+describe("calibration", () => {
+  const p = { home: 0.6, draw: 0.25, away: 0.15 };
+  it("is the identity with neutral settings", () => {
+    expect(calibrate(p, 1, 0)).toEqual(p);
+  });
+  it("temperature > 1 softens, drawShift raises draws, sums stay 1", () => {
+    const soft = calibrate(p, 1.3, 0);
+    expect(soft.home).toBeLessThan(p.home);
+    expect(sum3(soft)).toBeCloseTo(1, 9);
+    const draw = calibrate(p, 1, 0.2);
+    expect(draw.draw).toBeGreaterThan(p.draw);
+    expect(sum3(draw)).toBeCloseTo(1, 9);
+  });
+});

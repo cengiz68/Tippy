@@ -21,8 +21,8 @@ export default function Info() {
       <Item t="4 · Sicherheitsfaktor">
         <p>Kombiniert, wie klar der Favorit ist, wie viele Spieldaten es zu beiden Teams gibt und ob Infos zu Ausfällen vorliegen. Er ist auf 95 begrenzt: Im Fussball gibt es keine sicheren Tipps.</p>
       </Item>
-      <Item t="5 · Ehrlich prüfen">
-        <p>Alle Parameter wurden an der Saison 2024/25 eingestellt und danach an 2025/26 geprüft – Spiele, die das Modell beim Einstellen nie gesehen hat. Ergebnisse siehe „Bilanz“.</p>
+      <Item t="5 · Aus Fehlern lernen">
+        <p>Die Teamstärken ändern sich nach jedem Resultat. Zusätzlich lernt das Modell jede Woche aus seinen Fehlern: Es stellt seine Gewichte an den Spielen der letzten 18 Monate neu ein und prüft sie an den letzten 6 Monaten. Eine neue Einstellung wird nur übernommen, wenn sie dort besser tippt. So wird es nicht schlechter, sondern höchstens besser. Ergebnisse siehe „Bilanz“.</p>
       </Item>
       <Item t="Datenquellen">
         <p>Spielplan & Resultate: football-data.org (Top 5 Ligen, Champions League, WM/EM) und API-Football (Europa League, Nations League, Verletzte – falls verfügbar). Vereins-Historie: openfootball (football.json). Länderspiele: martj42/international_results.</p>

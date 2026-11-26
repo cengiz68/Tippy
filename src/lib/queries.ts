@@ -92,3 +92,22 @@ export function teamLabel(key: string) {
 export function allFixtureIds(): number[] {
   return (getDb().prepare("SELECT id FROM fixtures").all() as { id: number }[]).map((r) => r.id);
 }
+
+export interface LearnEntry {
+  date: string;
+  kind: "club" | "nat";
+  nTrain: number;
+  nValid: number;
+  adopted: boolean;
+  current: { accuracy: number; logLoss: number };
+  candidate: { accuracy: number; logLoss: number };
+  changes: Record<string, [number, number]>;
+}
+
+export function learnLog(): LearnEntry[] {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", "model-log.json"), "utf8"));
+  } catch {
+    return [];
+  }
+}
