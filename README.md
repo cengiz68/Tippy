@@ -1,0 +1,44 @@
+# Tippwert – Fussball-Prognosen
+
+Web-App, die für die Spiele der Top 5 Ligen, der Champions und Europa League und für Länderspiele (WM, EM, Nations League, Qualifikationen) Wahrscheinlichkeiten berechnet: Sieg, Remis, Niederlage, Resultate, Über/Unter 2.5, beide treffen. Dazu gibt es einen **Sicherheitsfaktor**.
+
+> Es gibt keine sicheren Tipps. Im Backtest lagen Tipps mit „Sicherheit hoch“ bei Vereinen in rund 66 % und bei Länderspielen in rund 73 % der Fälle richtig.
+
+## Start
+
+```bash
+npm install
+npm run sync      # Historie laden, Spiele von API-Football holen, Prognosen rechnen
+npm run backtest  # optional: Modell an echten Spielen prüfen und Parameter einstellen (ca. 1 Min.)
+npm run build && npm start   # http://localhost:3000
+```
+
+`npm run sync` täglich laufen lassen, zum Beispiel als Cron-Job. Alternativ geht `POST /api/sync` mit dem Header `x-sync-secret: $SYNC_SECRET`.
+
+## Konfiguration (Umgebungsvariablen)
+
+| Variable | Zweck |
+|---|---|
+| `API_FOOTBALL_KEY` | Schlüssel von dashboard.api-football.com. In der Claude-Cloud wird er automatisch vom Proxy eingesetzt. |
+| `API_DAILY_LIMIT` | Abfragen pro Tag (Standard 100 = Gratis-Plan) |
+| `SYNC_SECRET` | Schützt `/api/sync` |
+| `TIPPWERT_EXTRA_LEAGUES` | Zusätzliche API-Football-Liga-IDs, z. B. `848` für die Conference League |
+
+**Gratis-Plan:** Er liefert nur die Spiele von gestern, heute und morgen. Verletzte, Spielerform und die Rückfüllung ganzer Saisons gibt es erst ab dem Pro-Plan. Der Code nutzt diese Daten automatisch, sobald der Plan sie freigibt.
+Ist API-Football nicht erreichbar, nimmt die App den Ligaspielplan von openfootball als Ersatz.
+
+## Modell
+
+1. **Elo** pro Team. Vereine und Nationalteams werden getrennt geführt, der K-Faktor hängt vom Wettbewerb ab.
+2. **Dixon-Coles-Poisson** aus Torbilanz (zeitgewichtet) und Elo-Differenz → Resultat-Matrix.
+3. **Anpassungen:** direkte Duelle, Verletzte und Sperren (gewichtet nach Minuten und Scorerpunkten), Rating der Stammspieler.
+4. **Sicherheitsfaktor:** Klarheit des Favoriten, Datenmenge, Aktualität der Daten, Infos zu Ausfällen.
+5. **Backtest:** Die Parameter werden an der Saison 2024/25 eingestellt und an 2025/26 und später geprüft (`data/backtest.json`, Seite „Bilanz“).
+
+Datenquellen: API-Football, openfootball/football.json und martj42/international_results.
+
+## Tests
+
+```bash
+npm test
+```

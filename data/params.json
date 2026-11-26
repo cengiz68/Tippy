@@ -1,0 +1,13 @@
+{
+  "homeAdvElo": 60,
+  "muHome": 1.55,
+  "muAway": 1.2,
+  "muNeutral": 1.35,
+  "eloWeight": 0.7,
+  "supremacyScale": 4.4,
+  "rho": -0.1,
+  "formWeight": 0,
+  "h2hWeight": 0.03,
+  "absenceWeight": 0.18,
+  "playerFormWeight": 0.08
+}

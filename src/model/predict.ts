@@ -1,0 +1,157 @@
+import { expectedScore } from "./elo";
+import { scoreMatrix, summarize } from "./poisson";
+import { confidence } from "./confidence";
+import type { RatingState } from "./ratings";
+import type { Factor, FixtureInput, Prediction, Probs } from "./types";
+
+export interface ModelParams {
+  homeAdvElo: number;
+  muHome: number;
+  muAway: number;
+  muNeutral: number;
+  /** 0 = only goal-strength model, 1 = only Elo */
+  eloWeight: number;
+  /** goals of supremacy per unit of (expected score - 0.5) */
+  supremacyScale: number;
+  rho: number;
+  formWeight: number;
+  h2hWeight: number;
+  absenceWeight: number;
+  playerFormWeight: number;
+}
+
+export const DEFAULT_PARAMS: ModelParams = {
+  homeAdvElo: 60,
+  muHome: 1.55,
+  muAway: 1.2,
+  muNeutral: 1.35,
+  eloWeight: 0.6,
+  supremacyScale: 2.6,
+  rho: -0.1,
+  formWeight: 0.15,
+  h2hWeight: 0.03,
+  absenceWeight: 0.18,
+  playerFormWeight: 0.08,
+};
+
+const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
+const pct = (x: number) => Math.round(x * 1000) / 10;
+
+function daysSince(last: string | null, date: string) {
+  return last ? Math.max(0, (Date.parse(date) - Date.parse(last)) / 86400000) : 0;
+}
+
+function probsOf(lh: number, la: number, rho: number) {
+  return summarize(scoreMatrix(lh, la, rho));
+}
+
+export function predict(state: RatingState, fx: FixtureInput, params: ModelParams = DEFAULT_PARAMS): Prediction {
+  const sh = state.snapshot(fx.home, fx.date);
+  const sa = state.snapshot(fx.away, fx.date);
+  const neutral = !!fx.neutral;
+  const muH = neutral ? params.muNeutral : params.muHome;
+  const muA = neutral ? params.muNeutral : params.muAway;
+
+  // 1) goal-strength model (recent goals scored / conceded, time-decayed)
+  const lhS = muH * sh.attack * sa.defense;
+  const laS = muA * sa.attack * sh.defense;
+  // 2) Elo-implied goals
+  const dr = sh.elo - sa.elo + (neutral ? 0 : params.homeAdvElo);
+  const sup = params.supremacyScale * (expectedScore(dr) - 0.5);
+  const total = lhS + laS;
+  const lhE = Math.max(0.15, (total + sup) / 2);
+  const laE = Math.max(0.15, (total - sup) / 2);
+  const w = params.eloWeight;
+  let lh = Math.exp((1 - w) * Math.log(lhS) + w * Math.log(lhE));
+  let la = Math.exp((1 - w) * Math.log(laS) + w * Math.log(laE));
+
+  const factors: Factor[] = [];
+  let cur: Probs = probsOf(lh, la, params.rho);
+  factors.push({
+    key: "base",
+    label: "Teamstärke & Torbilanz",
+    detail: `Elo ${Math.round(sh.elo)} : ${Math.round(sa.elo)}${neutral ? " (neutraler Platz)" : ", inkl. Heimvorteil"}; erwartete Tore ${lh.toFixed(2)} : ${la.toFixed(2)}`,
+    deltaHome: pct(cur.home - 1 / 3),
+    deltaAway: pct(cur.away - 1 / 3),
+  });
+
+  const apply = (key: string, label: string, detail: string, mh: number, ma: number) => {
+    if (Math.abs(mh - 1) < 1e-4 && Math.abs(ma - 1) < 1e-4) return;
+    lh *= mh;
+    la *= ma;
+    const next = probsOf(lh, la, params.rho);
+    factors.push({ key, label, detail, deltaHome: pct(next.home - cur.home), deltaAway: pct(next.away - cur.away) });
+    cur = next;
+  };
+
+  // 3) current form relative to expectation
+  if (params.formWeight && sh.matches >= 3 && sa.matches >= 3) {
+    const fr = clamp(sh.formResidual - sa.formResidual, -1, 1);
+    const m = Math.exp(params.formWeight * fr);
+    const word = (r: number) => (r > 0.15 ? "besser als erwartet" : r < -0.15 ? "schlechter als erwartet" : "wie erwartet");
+    apply("form", "Aktuelle Form", `Heim ${word(sh.formResidual)}, Gast ${word(sa.formResidual)} (letzte 6 Spiele)`, m, 1 / m);
+  }
+
+  // 4) head to head
+  const h2h = state.headToHead(fx.home, fx.away, 6, 1500, fx.date);
+  if (params.h2hWeight && h2h.length >= 2) {
+    const gd = h2h.reduce((s, m) => s + (m.home === fx.home ? m.hg - m.ag : m.ag - m.hg), 0) / h2h.length;
+    const g = clamp(gd, -2, 2);
+    const m = Math.exp(params.h2hWeight * g);
+    apply("h2h", "Direkte Duelle", `${h2h.length} Duelle, Ø Tordifferenz ${gd >= 0 ? "+" : ""}${gd.toFixed(1)} für das Heimteam`, m, 1 / m);
+  }
+
+  // 5) injuries / suspensions
+  if (fx.absences?.length) {
+    const sideImpact = (side: "home" | "away") => {
+      let att = 0, def = 0;
+      for (const a of fx.absences!.filter((x) => x.side === side)) {
+        const imp = clamp(a.importance, 0, 1);
+        if (a.position === "D" || a.position === "G") def += imp;
+        else att += imp;
+      }
+      return { att: Math.min(att, 1.5), def: Math.min(def, 1.5) };
+    };
+    const ih = sideImpact("home");
+    const ia = sideImpact("away");
+    const k = params.absenceWeight;
+    const mh = Math.max(Math.exp(-0.25), Math.exp(-k * ih.att) * Math.exp(0.7 * k * ia.def));
+    const ma = Math.max(Math.exp(-0.25), Math.exp(-k * ia.att) * Math.exp(0.7 * k * ih.def));
+    const names = (side: "home" | "away") =>
+      fx.absences!.filter((x) => x.side === side && x.importance >= 0.3).map((x) => x.player).slice(0, 3).join(", ") || "keine wichtigen";
+    apply("absences", "Verletzte & Sperren", `Heim fehlt: ${names("home")} · Gast fehlt: ${names("away")}`, mh, ma);
+  }
+
+  // 6) player form (average rating of key players)
+  if (params.playerFormWeight && fx.squadRating?.home && fx.squadRating?.away) {
+    const d = clamp(fx.squadRating.home - fx.squadRating.away, -1, 1);
+    const m = Math.exp(params.playerFormWeight * d);
+    apply("players", "Form der Top-Spieler", `Ø Rating ${fx.squadRating.home.toFixed(2)} : ${fx.squadRating.away.toFixed(2)}`, m, 1 / m);
+  }
+
+  const final = probsOf(lh, la, params.rho);
+  const probs = { home: final.home, draw: final.draw, away: final.away };
+  const tip = probs.home >= probs.draw && probs.home >= probs.away ? "1" : probs.away >= probs.draw ? "2" : "X";
+  const dcs = [
+    { tip: "1X" as const, p: probs.home + probs.draw },
+    { tip: "X2" as const, p: probs.away + probs.draw },
+    { tip: "12" as const, p: probs.home + probs.away },
+  ].sort((a, b) => b.p - a.p);
+
+  return {
+    probs,
+    lambdas: { home: lh, away: la },
+    over25: final.over25,
+    btts: final.btts,
+    topScores: final.topScores.slice(0, 3),
+    tip,
+    doubleChance: dcs[0],
+    factors,
+    confidence: confidence({
+      probs, matchesHome: sh.matches, matchesAway: sa.matches, hasAbsenceData: !!fx.hasAbsenceData,
+      staleDays: Math.max(daysSince(sh.lastDate, fx.date), daysSince(sa.lastDate, fx.date)),
+    }),
+    teams: { home: sh, away: sa },
+    h2h,
+  };
+}
