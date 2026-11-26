@@ -5,3 +5,4 @@ data/cache
 .env*
 next-env.d.ts
 out
+tsconfig.tsbuildinfo
