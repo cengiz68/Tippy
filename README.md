@@ -10,10 +10,14 @@ Web-App, die für die Spiele der Top 5 Ligen, der Champions und Europa League un
 npm install
 npm run sync      # Historie laden, Spiele von API-Football holen, Prognosen rechnen
 npm run backtest  # optional: Modell an echten Spielen prüfen und Parameter einstellen (ca. 1 Min.)
-npm run build && npm start   # http://localhost:3000
+npm run build     # statische Seite in out/
 ```
 
-`npm run sync` täglich laufen lassen, zum Beispiel als Cron-Job. Alternativ geht `POST /api/sync` mit dem Header `x-sync-secret: $SYNC_SECRET`.
+## Online (GitHub Pages)
+
+Der Workflow `.github/workflows/update.yml` läuft **alle 3 Stunden**. Er holt neue Daten, rechnet die Prognosen neu und veröffentlicht die Seite auf GitHub Pages.
+Den API-Football-Schlüssel als Repository-Secret `API_FOOTBALL_KEY` hinterlegen: Settings → Secrets and variables → Actions.
+Ohne Schlüssel läuft die Seite mit openfootball-Ersatzdaten.
 
 ## Konfiguration (Umgebungsvariablen)
 
@@ -21,7 +25,7 @@ npm run build && npm start   # http://localhost:3000
 |---|---|
 | `API_FOOTBALL_KEY` | Schlüssel von dashboard.api-football.com. In der Claude-Cloud wird er automatisch vom Proxy eingesetzt. |
 | `API_DAILY_LIMIT` | Abfragen pro Tag (Standard 100 = Gratis-Plan) |
-| `SYNC_SECRET` | Schützt `/api/sync` |
+| `NEXT_PUBLIC_BASE_PATH` | Unterpfad für GitHub Pages, z. B. `/tippwert` |
 | `TIPPWERT_EXTRA_LEAGUES` | Zusätzliche API-Football-Liga-IDs, z. B. `848` für die Conference League |
 
 **Gratis-Plan:** Er liefert nur die Spiele von gestern, heute und morgen. Verletzte, Spielerform und die Rückfüllung ganzer Saisons gibt es erst ab dem Pro-Plan. Der Code nutzt diese Daten automatisch, sobald der Plan sie freigibt.

@@ -87,3 +87,7 @@ export function compOrder(id: number) {
 export function teamLabel(key: string) {
   return key.replace(/^nat:/, "");
 }
+
+export function allFixtureIds(): number[] {
+  return (getDb().prepare("SELECT id FROM fixtures").all() as { id: number }[]).map((r) => r.id);
+}

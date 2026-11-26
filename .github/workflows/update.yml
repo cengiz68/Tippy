@@ -1,0 +1,72 @@
+name: Tipps aktualisieren
+
+on:
+  schedule:
+    - cron: "7 */3 * * *" # alle 3 Stunden
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # Datenbank mit gespeicherten Tipps (für die Bilanz) und Download-Cache vom letzten Lauf
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            data/tippwert.db*
+            data/cache
+          key: tippwert-data-${{ github.run_id }}
+          restore-keys: tippwert-data-
+
+      - name: Daten holen und Prognosen rechnen
+        run: npm run sync
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+
+      - run: npm test
+
+      - name: Webseite bauen
+        run: npm run build
+        env:
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            data/tippwert.db*
+            data/cache
+          key: tippwert-data-${{ github.run_id }}
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

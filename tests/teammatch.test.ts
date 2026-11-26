@@ -34,3 +34,16 @@ describe("tricky names", () => {
     expect(m.find("Türkiye")).toBe("Turkey");
   });
 });
+
+import { shortName } from "@/components/ui";
+describe("shortName", () => {
+  it("drops club suffixes", () => {
+    expect(shortName("Manchester United FC")).toBe("Manchester United");
+    expect(shortName("1. FC Köln")).toBe("Köln");
+    expect(shortName("FC Bayern München")).toBe("Bayern München");
+    expect(shortName("Hamburger SV")).toBe("Hamburger SV");
+    expect(shortName("1. FSV Mainz 05")).toBe("Mainz");
+    expect(shortName("AS Roma")).toBe("Roma");
+    expect(shortName("Germany")).toBe("Germany");
+  });
+});
