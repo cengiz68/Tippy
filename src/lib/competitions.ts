@@ -5,6 +5,8 @@ export interface Competition {
   name: string;
   short: string;
   kind: Kind;
+  /** football-data.org competition code (free plan) */
+  fd?: string;
   /** neutral venue by default (tournament finals) */
   neutral?: boolean;
   enabled: boolean;
@@ -12,21 +14,22 @@ export interface Competition {
 }
 
 export const COMPETITIONS: Competition[] = [
-  { id: 2, name: "UEFA Champions League", short: "CL", kind: "club", enabled: true, order: 1 },
+  { id: 2, fd: "CL", name: "UEFA Champions League", short: "CL", kind: "club", enabled: true, order: 1 },
   { id: 3, name: "UEFA Europa League", short: "EL", kind: "club", enabled: true, order: 2 },
   { id: 848, name: "UEFA Conference League", short: "ECL", kind: "club", enabled: false, order: 3 },
-  { id: 39, name: "Premier League", short: "PL", kind: "club", enabled: true, order: 10 },
-  { id: 140, name: "LaLiga", short: "LL", kind: "club", enabled: true, order: 11 },
-  { id: 78, name: "Bundesliga", short: "BL", kind: "club", enabled: true, order: 12 },
-  { id: 135, name: "Serie A", short: "SA", kind: "club", enabled: true, order: 13 },
-  { id: 61, name: "Ligue 1", short: "L1", kind: "club", enabled: true, order: 14 },
-  { id: 1, name: "Weltmeisterschaft", short: "WM", kind: "nat", neutral: true, enabled: true, order: 20 },
-  { id: 4, name: "Europameisterschaft", short: "EM", kind: "nat", neutral: true, enabled: true, order: 21 },
+  { id: 39, fd: "PL", name: "Premier League", short: "PL", kind: "club", enabled: true, order: 10 },
+  { id: 140, fd: "PD", name: "LaLiga", short: "LL", kind: "club", enabled: true, order: 11 },
+  { id: 78, fd: "BL1", name: "Bundesliga", short: "BL", kind: "club", enabled: true, order: 12 },
+  { id: 135, fd: "SA", name: "Serie A", short: "SA", kind: "club", enabled: true, order: 13 },
+  { id: 61, fd: "FL1", name: "Ligue 1", short: "L1", kind: "club", enabled: true, order: 14 },
+  { id: 1, fd: "WC", name: "Weltmeisterschaft", short: "WM", kind: "nat", neutral: true, enabled: true, order: 20 },
+  { id: 4, fd: "EC", name: "Europameisterschaft", short: "EM", kind: "nat", neutral: true, enabled: true, order: 21 },
   { id: 5, name: "UEFA Nations League", short: "UNL", kind: "nat", enabled: true, order: 22 },
   { id: 32, name: "WM-Qualifikation Europa", short: "WMQ", kind: "nat", enabled: true, order: 23 },
   { id: 960, name: "EM-Qualifikation", short: "EMQ", kind: "nat", enabled: true, order: 24 },
 ];
 
+export const COMP_BY_FD = new Map(COMPETITIONS.filter((c) => c.fd).map((c) => [c.fd!, c]));
 export const COMP_BY_ID = new Map(COMPETITIONS.map((c) => [c.id, c]));
 
 export function enabledCompetitions(): Competition[] {

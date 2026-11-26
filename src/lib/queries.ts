@@ -36,7 +36,8 @@ export function fixturesForDay(day: string): FixtureRow[] {
 }
 
 export function availableDays(): string[] {
-  return (getDb().prepare("SELECT DISTINCT day FROM fixtures ORDER BY day").all() as { day: string }[]).map((r) => r.day);
+  const from = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+  return (getDb().prepare("SELECT DISTINCT day FROM fixtures WHERE day >= ? ORDER BY day").all(from) as { day: string }[]).map((r) => r.day);
 }
 
 export function fixture(id: number): FixtureRow | null {

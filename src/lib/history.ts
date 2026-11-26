@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { getDb } from "./db";
 import { HISTORY_LEAGUES } from "./competitions";
-import { TeamMatcher } from "./teammatch";
+import { TeamMatcher, normalizeTeam } from "./teammatch";
 
 const OPENFOOTBALL = "https://raw.githubusercontent.com/openfootball/football.json/master";
 const INTERNATIONAL = "https://raw.githubusercontent.com/martj42/international_results/master/results.csv";
@@ -179,4 +179,42 @@ export function fallbackId(key: string): number {
   let h = 0;
   for (const ch of key) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
   return -Math.abs(h || 1);
+}
+
+/**
+ * Different sources (and openfootball seasons) spell clubs differently ("AS Monaco" / "AS Monaco FC").
+ * Merge every spelling with the same normalised name onto one canonical key so ratings are not split.
+ */
+export function canonicalizeTeams(log = console.log) {
+  const db = getDb();
+  const rows = db.prepare(`
+    SELECT t AS name, MAX(d) AS last, SUM(league) AS lg FROM (
+      SELECT home AS t, date AS d, (comp NOT IN ('CL','EL') AND source = 'openfootball') AS league FROM history WHERE home NOT LIKE 'nat:%'
+      UNION ALL
+      SELECT away, date, (comp NOT IN ('CL','EL') AND source = 'openfootball') FROM history WHERE away NOT LIKE 'nat:%'
+    ) GROUP BY t`).all() as { name: string; last: string; lg: number }[];
+  const groups = new Map<string, typeof rows>();
+  for (const r of rows) {
+    const k = normalizeTeam(r.name);
+    if (!k) continue;
+    groups.set(k, [...(groups.get(k) ?? []), r]);
+  }
+  const renames: [string, string][] = [];
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    // prefer the spelling used in league files, then the most recent one
+    list.sort((a, b) => (b.lg > 0 ? 1 : 0) - (a.lg > 0 ? 1 : 0) || b.last.localeCompare(a.last) || b.lg - a.lg);
+    for (const r of list.slice(1)) renames.push([r.name, list[0].name]);
+  }
+  db.transaction(() => {
+    for (const [from, to] of renames) {
+      db.prepare("UPDATE history SET home = ? WHERE home = ?").run(to, from);
+      db.prepare("UPDATE history SET away = ? WHERE away = ?").run(to, from);
+      db.prepare("UPDATE fixtures SET home_key = ? WHERE home_key = ?").run(to, from);
+      db.prepare("UPDATE fixtures SET away_key = ? WHERE away_key = ?").run(to, from);
+      db.prepare("DELETE FROM team_league WHERE team = ?").run(from);
+    }
+    db.prepare("DELETE FROM history WHERE rowid NOT IN (SELECT MIN(rowid) FROM history GROUP BY date, home, away)").run();
+  })();
+  if (renames.length) log(`Teamnamen vereinheitlicht: ${renames.length}`);
 }

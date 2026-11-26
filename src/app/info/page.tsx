@@ -25,7 +25,7 @@ export default function Info() {
         <p>Alle Parameter wurden an der Saison 2024/25 eingestellt und danach an 2025/26 geprüft – Spiele, die das Modell beim Einstellen nie gesehen hat. Ergebnisse siehe „Bilanz“.</p>
       </Item>
       <Item t="Datenquellen">
-        <p>Spielplan, Live-Resultate, Verletzte & Spieler: API-Football. Vereins-Historie: openfootball (football.json). Länderspiele: martj42/international_results.</p>
+        <p>Spielplan & Resultate: football-data.org (Top 5 Ligen, Champions League, WM/EM) und API-Football (Europa League, Nations League, Verletzte – falls verfügbar). Vereins-Historie: openfootball (football.json). Länderspiele: martj42/international_results.</p>
       </Item>
     </div>
   );

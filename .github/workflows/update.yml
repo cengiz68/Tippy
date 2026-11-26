@@ -20,8 +20,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -33,12 +33,13 @@ jobs:
           path: |
             data/tippwert.db*
             data/cache
-          key: tippwert-data-${{ github.run_id }}
+          key: tippwert-data-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: tippwert-data-
 
       - name: Daten holen und Prognosen rechnen
         run: npm run sync
         env:
+          FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
 
       - run: npm test
@@ -54,7 +55,7 @@ jobs:
           path: |
             data/tippwert.db*
             data/cache
-          key: tippwert-data-${{ github.run_id }}
+          key: tippwert-data-${{ github.run_id }}-${{ github.run_attempt }}
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

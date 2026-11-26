@@ -34,7 +34,7 @@ export function DayView({ day }: { day: string }) {
 
       <p className="text-xs text-mute">
         Stand {stand} · wird alle 3 Stunden aktualisiert
-        {info.source !== "api-football" && <> · <span className="text-amber-300">Ersatzdaten: nur Ligaspiele, Resultate bis {info.historyUntil?.split("-").reverse().join(".")}</span></>}
+        {info.source === "openfootball" && <> · <span className="text-amber-300">Ersatzdaten: nur Ligaspiele, Resultate bis {info.historyUntil?.split("-").reverse().join(".")}</span></>}
       </p>
     </div>
   );

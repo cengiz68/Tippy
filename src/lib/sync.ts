@@ -2,8 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { getDb, getMeta, setMeta } from "./db";
 import { apiGet, PlanError, requestsToday } from "./api-football";
-import { enabledCompetitions, COMP_BY_ID, FINISHED, NOT_STARTED } from "./competitions";
-import { importClubHistory, importNationalHistory, scheduledFromOpenfootball, fallbackId } from "./history";
+import { enabledCompetitions, COMP_BY_ID, COMP_BY_FD, FINISHED, NOT_STARTED } from "./competitions";
+import { fdGet, fdRound, fdStatus, FD_ID_OFFSET, type FdMatch } from "./football-data";
+import { importClubHistory, importNationalHistory, scheduledFromOpenfootball, fallbackId, canonicalizeTeams } from "./history";
 import { TeamMatcher } from "./teammatch";
 import { buildState, loadHistory, loadParams } from "./engine";
 import { predict, DEFAULT_PARAMS, type ModelParams } from "@/model/predict";
@@ -54,9 +55,9 @@ export async function runSync(log: (s: string) => void = console.log) {
   const db = getDb();
   await importClubHistory(log);
   await importNationalHistory(log);
+  canonicalizeTeams(log);
 
   const comps = enabledCompetitions();
-  const compIds = new Set(comps.map((c) => c.id));
   const clubNames = (db.prepare("SELECT DISTINCT home AS t FROM history WHERE home NOT LIKE 'nat:%' UNION SELECT DISTINCT away FROM history WHERE away NOT LIKE 'nat:%'").all() as { t: string }[]).map((r) => r.t);
   const natNames = (db.prepare("SELECT DISTINCT home AS t FROM history WHERE home LIKE 'nat:%'").all() as { t: string }[]).map((r) => r.t.slice(4));
   const clubMatcher = new TeamMatcher(clubNames);
@@ -71,12 +72,65 @@ export async function runSync(log: (s: string) => void = console.log) {
       home_key=excluded.home_key, away_key=excluded.away_key, updated_at=excluded.updated_at`);
   const addHistory = db.prepare("INSERT OR IGNORE INTO history(id, date, comp, home, away, hg, ag, neutral, source) VALUES(?,?,?,?,?,?,?,?,'api')");
 
-  const days = [localDay(-1), localDay(0), localDay(1)];
+  const now = new Date().toISOString();
+
+  // 1) football-data.org: main source (top 5 leagues, Champions League, WM/EM)
+  let fdOk = false;
+  const fdComps = comps.filter((c) => c.fd);
+  try {
+    for (const c of fdComps.filter((c) => c.kind === "club")) {
+      const r = await fdGet<{ matches: FdMatch[] }>(`/competitions/${c.fd}/matches`, 6 * 3600);
+      let n = 0;
+      db.transaction(() => {
+        for (const m of r.matches) {
+          const { home, away } = m.score.fullTime;
+          if (fdStatus(m.status) !== "FT" || home === null || away === null || !m.homeTeam.name || !m.awayTeam.name) continue;
+          const day = localDay(0, new Date(m.utcDate));
+          const h = keyFor(m.homeTeam.name, "club"), a = keyFor(m.awayTeam.name, "club");
+          addHistory.run(`${day}|${h}|${a}`, day, c.short, h, a, home, away, 0);
+          n++;
+        }
+      })();
+      log(`football-data ${c.short}: ${n} Resultate dieser Saison`);
+    }
+    const win = await fdGet<{ matches: FdMatch[] }>(`/matches?dateFrom=${localDay(-1)}&dateTo=${localDay(7)}`, 1800);
+    let n = 0;
+    db.transaction(() => {
+      for (const m of win.matches) {
+        const comp = COMP_BY_FD.get(m.competition.code);
+        if (!comp || !comps.includes(comp) || !m.homeTeam.name || !m.awayTeam.name) continue;
+        const day = localDay(0, new Date(m.utcDate));
+        const home_key = keyFor(m.homeTeam.name, comp.kind), away_key = keyFor(m.awayTeam.name, comp.kind);
+        const status = fdStatus(m.status);
+        upsert.run({
+          id: FD_ID_OFFSET + m.id, kickoff: m.utcDate, day, league_id: comp.id, league_name: comp.name, league_logo: m.competition.emblem ?? null,
+          round: fdRound(m), home_name: m.homeTeam.name, away_name: m.awayTeam.name, home_logo: m.homeTeam.crest ?? null, away_logo: m.awayTeam.crest ?? null,
+          home_id: m.homeTeam.id, away_id: m.awayTeam.id, home_key, away_key, status, hg: m.score.fullTime.home, ag: m.score.fullTime.away,
+          venue: null, neutral: comp.neutral ? 1 : 0, kind: comp.kind, updated_at: now,
+        });
+        if (status === "FT" && m.score.fullTime.home !== null) {
+          const code = comp.kind === "nat" ? `nat:${comp.name}` : comp.short;
+          addHistory.run(`${day}|${home_key}|${away_key}`, day, code, home_key, away_key, m.score.fullTime.home, m.score.fullTime.away!, comp.neutral ? 1 : 0);
+        }
+        n++;
+      }
+    })();
+    fdOk = true;
+    db.prepare("DELETE FROM fixtures WHERE id < 0").run(); // drop openfootball fallback games
+    log(`football-data: ${n} Spiele von ${localDay(-1)} bis ${localDay(7)}`);
+  } catch (e) {
+    log(`football-data: ${(e as Error).message}`);
+  }
+
+  // 2) API-Football: only for competitions football-data does not cover (Europa League, Nations League, Qualifikationen)
+  const apiCompIds = new Set(comps.filter((c) => !fdOk || !c.fd).map((c) => c.id));
+  const days = fdOk ? Array.from({ length: 9 }, (_, i) => localDay(i - 1)) : [localDay(-1), localDay(0), localDay(1)];
+  const apiDays = [localDay(-1), localDay(0), localDay(1)];
   const fixturesByDay = new Map<string, any[]>();
-  for (const [i, day] of days.entries()) {
+  for (const [i, day] of apiDays.entries()) {
     try {
       const all = await apiGet<any>("fixtures", { date: day, timezone: TZ }, i === 0 ? 6 * 3600 : 900);
-      const mine = all.filter((f) => compIds.has(f.league.id));
+      const mine = all.filter((f) => apiCompIds.has(f.league.id));
       fixturesByDay.set(day, mine);
       log(`${day}: ${mine.length} Spiele in den gewählten Wettbewerben`);
     } catch (e) {
@@ -84,10 +138,9 @@ export async function runSync(log: (s: string) => void = console.log) {
     }
   }
 
-  const now = new Date().toISOString();
   const apiOk = fixturesByDay.size > 0;
-  setMeta("source", apiOk ? "api-football" : "openfootball");
-  if (!apiOk) {
+  setMeta("source", fdOk ? "football-data" : apiOk ? "api-football" : "openfootball");
+  if (!apiOk && !fdOk) {
     // Fallback: league schedule from openfootball for the next 7 days (no CL/EL/Länderspiele, no live scores)
     const sched = scheduledFromOpenfootball(localDay(0), localDay(7));
     log(`API-Football nicht verfügbar – Ersatz-Spielplan von openfootball: ${sched.length} Ligaspiele in den nächsten 7 Tagen`);
@@ -131,7 +184,7 @@ export async function runSync(log: (s: string) => void = console.log) {
   const blockedUntil = getMeta("injuries_blocked_until");
   if (apiOk && (!blockedUntil || blockedUntil < localDay(0))) {
     try {
-      for (const day of days.slice(1)) {
+      for (const day of apiDays.slice(1)) {
         const inj = await apiGet<any>("injuries", { date: day, timezone: TZ }, 3 * 3600);
         const fixtures = fixturesByDay.get(day) ?? [];
         for (const f of fixtures) {
@@ -166,6 +219,8 @@ export async function runSync(log: (s: string) => void = console.log) {
       for (const a of list) saveAbs.run(fid, a.side, a.player, a.importance, a.position ?? null, a.reason ?? null);
     }
   })();
+
+  canonicalizeTeams(log);
 
   // predictions for all games that have not started yet
   const state = buildState(loadHistory());
