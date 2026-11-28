@@ -50,9 +50,16 @@ export function shortName(n: string): string {
 
 export function tipLabel(f: FixtureRow): string {
   const p = f.pred!;
-  if (p.tip === "1") return `Sieg ${f.home_name}`;
-  if (p.tip === "2") return `Sieg ${f.away_name}`;
-  return "Unentschieden";
+  const label = p.pick?.label ?? p.tip;
+  const h = shortName(f.home_name), a = shortName(f.away_name);
+  switch (label) {
+    case "1": return `Sieg ${h}`;
+    case "2": return `Sieg ${a}`;
+    case "X": return "Unentschieden";
+    case "1X": return `${h} verliert nicht (1X)`;
+    case "X2": return `${a} verliert nicht (X2)`;
+    default: return "Kein Unentschieden (12)";
+  }
 }
 
 export function time(iso: string) {
@@ -78,8 +85,9 @@ function Cell({ label, p, on }: { label: string; p: number; on: boolean }) {
 export function MatchRow({ f, showDate = false }: { f: FixtureRow; showDate?: boolean }) {
   const p = f.pred;
   const finished = FINISHED.has(f.status) && f.hg !== null;
+  const pick = p?.pick?.label ?? p?.tip ?? "";
   let verdict: boolean | null = null;
-  if (finished && p) verdict = (f.hg! > f.ag! ? "1" : f.hg === f.ag ? "X" : "2") === p.tip;
+  if (finished && p) verdict = pick.includes(f.hg! > f.ag! ? "1" : f.hg === f.ag ? "X" : "2");
   return (
     <Link href={`/spiel/${f.id}/`} className="flex items-center gap-2 px-3 py-3 hover:bg-panel2 sm:gap-3 sm:px-4">
       <div className="w-10 shrink-0 text-xs tabular text-mute">
@@ -97,12 +105,17 @@ export function MatchRow({ f, showDate = false }: { f: FixtureRow; showDate?: bo
             {finished && <span className="ml-auto tabular font-semibold">{g}</span>}
           </div>
         ))}
+        {p?.goals && (
+          <div className="pt-0.5 text-[11px] text-mute">
+            ⚽ {p.goals.expected.toFixed(1)} Tore erwartet · Über 2.5: {pct(p.goals.over25)}
+          </div>
+        )}
       </div>
       {p ? (
         <div className="flex shrink-0 items-center gap-1">
-          <Cell label="1" p={p.probs.home} on={p.tip === "1"} />
-          <Cell label="X" p={p.probs.draw} on={p.tip === "X"} />
-          <Cell label="2" p={p.probs.away} on={p.tip === "2"} />
+          <Cell label="1" p={p.probs.home} on={pick.includes("1")} />
+          <Cell label="X" p={p.probs.draw} on={pick.includes("X")} />
+          <Cell label="2" p={p.probs.away} on={pick.includes("2")} />
           <span className="ml-1 flex w-3 justify-center">
             {verdict === null ? <ConfDot level={p.confidence.level} /> : <span className={verdict ? "text-emerald-400" : "text-rose-400"}>{verdict ? "✓" : "✗"}</span>}
           </span>

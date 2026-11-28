@@ -34,7 +34,9 @@ export function scoreMatrix(lh: number, la: number, rho = -0.1, max = 10): numbe
 }
 
 export function summarize(m: number[][]) {
-  let home = 0, draw = 0, away = 0, over25 = 0, btts = 0;
+  let home = 0, draw = 0, away = 0, over25 = 0, btts = 0, expected = 0;
+  const dist = [0, 0, 0, 0, 0, 0];
+  const exact: number[] = [];
   const scores: { h: number; a: number; p: number }[] = [];
   for (let h = 0; h < m.length; h++) {
     for (let a = 0; a < m[h].length; a++) {
@@ -43,10 +45,22 @@ export function summarize(m: number[][]) {
       else if (h === a) draw += p;
       else away += p;
       if (h + a > 2) over25 += p;
+      dist[Math.min(5, h + a)] += p;
+      exact[h + a] = (exact[h + a] ?? 0) + p;
+      expected += (h + a) * p;
       if (h > 0 && a > 0) btts += p;
       scores.push({ h, a, p });
     }
   }
   scores.sort((x, y) => y.p - x.p);
-  return { home, draw, away, over25, btts, topScores: scores.slice(0, 5) };
+  const goals = {
+    expected,
+    dist,
+    over15: 1 - dist[0] - dist[1],
+    over25,
+    over35: 1 - dist[0] - dist[1] - dist[2] - dist[3],
+    // most likely exact number of goals (not the 5+ bucket)
+    likely: exact.indexOf(Math.max(...exact)),
+  };
+  return { home, draw, away, over25, btts, topScores: scores.slice(0, 5), goals };
 }

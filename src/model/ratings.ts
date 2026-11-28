@@ -80,6 +80,31 @@ export class RatingState {
     const attack = (gf + priorGames * goalMean) / ((w + priorGames) * goalMean);
     const defense = (ga + priorGames * goalMean) / ((w + priorGames) * goalMean);
 
+    // venue-specific strength, shrunk toward the overall values
+    const venue = (home: boolean) => {
+      let vw = 0, vf = 0, va = 0;
+      for (const g of list) {
+        if (g.home !== home) continue;
+        const wi = Math.pow(0.5, Math.max(0, (now - g.t) / 86400000) / halfLifeDays);
+        vw += wi;
+        vf += wi * g.gf;
+        va += wi * g.ga;
+      }
+      const k = 2 * priorGames;
+      return {
+        att: (vf + k * attack * goalMean) / ((vw + k) * goalMean),
+        def: (va + k * defense * goalMean) / ((vw + k) * goalMean),
+      };
+    };
+    const hv = venue(true), av = venue(false);
+
+    const last6 = list.slice(-6);
+    const longTotal = w ? (gf + ga) / w : 2 * goalMean;
+    const recentGoalsRatio =
+      last6.length >= 4 && longTotal > 0
+        ? Math.min(2, Math.max(0.5, last6.reduce((s, g) => s + g.gf + g.ga, 0) / last6.length / longTotal))
+        : 1;
+
     const recent = list.slice(-6);
     let rw = 0, rs = 0;
     recent.forEach((g, i) => {
@@ -100,6 +125,11 @@ export class RatingState {
       lastDate: list.length ? list[list.length - 1].date : null,
       form,
       formResidual: rw ? rs / rw : 0,
+      homeAttack: hv.att,
+      homeDefense: hv.def,
+      awayAttack: av.att,
+      awayDefense: av.def,
+      recentGoalsRatio,
     };
   }
 

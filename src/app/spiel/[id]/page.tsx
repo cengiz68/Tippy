@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { absencesFor, allFixtureIds, fixture, teamLabel } from "@/lib/queries";
+import { absencesFor, allFixtureIds, fixture, fixtureKeys, scorersFor, teamGoalsThisSeason, teamLabel } from "@/lib/queries";
+import { explainMiss } from "@/model/review";
 import { ConfDot, TeamLogo, pct, tipLabel } from "@/components/ui";
 import type { FormEntry } from "@/model/types";
 
@@ -39,7 +40,18 @@ export default async function Spiel({ params }: { params: Promise<{ id: string }
   const p = f.pred;
   const abs = absencesFor(f.id);
   const kickoff = new Intl.DateTimeFormat("de-CH", { timeZone: "Europe/Zurich", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(f.kickoff));
-  const max = p ? Math.max(p.probs.home, p.probs.draw, p.probs.away) : 0;
+  const pickLabel = p?.pick?.label ?? p?.tip ?? "";
+  const pickP = p?.pick?.p ?? (p ? Math.max(p.probs.home, p.probs.draw, p.probs.away) : 0);
+  const finished = ["FT", "AET", "PEN"].includes(f.status) && f.hg !== null && f.ag !== null;
+  const review = p && finished ? explainMiss(p, f.hg!, f.ag!, { home: f.home_name, away: f.away_name }) : null;
+  const keys = fixtureKeys(f.id);
+  const seasonStart = `${Number(f.day.slice(0, 4)) - (Number(f.day.slice(5, 7)) < 7 ? 1 : 0)}-07-01`;
+  const scorers = keys
+    ? ([[f.home_name, keys.home_key], [f.away_name, keys.away_key]] as const).map(([name, key]) => ({
+        name, list: scorersFor(key), teamGoals: teamGoalsThisSeason(key, seasonStart),
+      }))
+    : [];
+  const goalLabels = ["0", "1", "2", "3", "4", "5+"];
   const why = p
     ? [
         `Teamstärke (Elo): ${f.home_name} ${Math.round(p.teams.home.elo)}, ${f.away_name} ${Math.round(p.teams.away.elo)}`,
@@ -66,14 +78,23 @@ export default async function Spiel({ params }: { params: Promise<{ id: string }
         <p className="rounded-2xl bg-panel p-6 text-center text-mute">Für dieses Spiel gibt es keine Prognose.</p>
       ) : (
         <>
+          {review && (
+            <section className={`rounded-2xl p-5 ring-1 ${review.pickCorrect ? "bg-emerald-500/10 ring-emerald-500/30" : "bg-rose-500/10 ring-rose-500/30"}`}>
+              <h2 className="font-semibold">{review.pickCorrect ? "✓ Tipp richtig – warum?" : "✗ Tipp daneben – warum?"}</h2>
+              <ul className="mt-2 space-y-1.5 text-sm text-mute">
+                {review.reasons.map((r) => <li key={r}>• {r}</li>)}
+              </ul>
+            </section>
+          )}
+
           <section className="rounded-2xl bg-panel p-5">
-            <p className="text-xs text-mute">Tipp</p>
-            <p className="mt-1 text-xl font-bold">{tipLabel(f)} <span className="tabular text-mute">{pct(max)}</span></p>
+            <p className="text-xs text-mute">{finished ? "Tipp vor dem Spiel" : "Tipp"}</p>
+            <p className="mt-1 text-xl font-bold">{tipLabel(f)} <span className="tabular text-mute">{pct(pickP)}</span></p>
             <p className="mt-1 flex items-center gap-2 text-sm text-mute"><ConfDot level={p.confidence.level} /> Sicherheit {p.confidence.level}</p>
 
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
               {[["1", p.probs.home, f.home_name], ["X", p.probs.draw, "Remis"], ["2", p.probs.away, f.away_name]].map(([k, v, n]) => (
-                <div key={k as string} className={`rounded-xl p-3 ${p.tip === k ? "bg-ink text-bg" : "bg-panel2"}`}>
+                <div key={k as string} className={`rounded-xl p-3 ${pickLabel.includes(k as string) ? "bg-ink text-bg" : "bg-panel2"}`}>
                   <p className="tabular text-2xl font-bold">{pct(v as number)}</p>
                   <p className="truncate text-xs opacity-70">{n as string}</p>
                 </div>
@@ -87,6 +108,57 @@ export default async function Spiel({ params }: { params: Promise<{ id: string }
               <Box label="Beide treffen" value={pct(p.btts)} />
             </div>
           </section>
+
+          {p.goals && (
+            <section className="rounded-2xl bg-panel p-5">
+              <h2 className="font-semibold">Tore im Spiel</h2>
+              <p className="mt-1 text-sm text-mute">
+                Erwartet: <b className="tabular text-ink">{p.goals.expected.toFixed(1)} Tore</b> · am wahrscheinlichsten{" "}
+                <b className="text-ink">{p.goals.likely} Tore</b>
+                {finished && <> · gefallen: <b className="tabular text-ink">{f.hg! + f.ag!}</b></>}
+              </p>
+              <div className="mt-4 flex h-24 items-end gap-2">
+                {p.goals.dist.map((v, i) => {
+                  const hit = finished && Math.min(5, f.hg! + f.ag!) === i;
+                  return (
+                    <div key={i} className="flex flex-1 flex-col items-center gap-1">
+                      <span className="tabular text-[11px] text-mute">{pct(v)}</span>
+                      <div className={`w-full rounded-t ${hit ? "bg-emerald-400" : "bg-slate-500"}`} style={{ height: `${Math.max(3, v * 220)}px` }} />
+                      <span className="text-xs">{goalLabels[i]}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                <Box label="Über 1.5" value={pct(p.goals.over15)} />
+                <Box label="Über 2.5" value={pct(p.goals.over25)} />
+                <Box label="Über 3.5" value={pct(p.goals.over35)} />
+              </div>
+              {scorers.some((x) => x.list.length) && (
+                <>
+                  <h3 className="mb-2 mt-5 text-sm font-semibold">Top-Torschützen diese Saison</h3>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {scorers.map((t) => (
+                      <ul key={t.name} className="space-y-1 text-sm">
+                        <li className="text-xs font-semibold text-mute">{t.name}</li>
+                        {t.list.length === 0 && <li className="text-xs text-mute">Keine Daten</li>}
+                        {t.list.map((x) => (
+                          <li key={x.player} className="flex justify-between gap-2">
+                            <span className="truncate">{x.player}</span>
+                            <span className="tabular whitespace-nowrap text-mute">
+                              <b className="text-ink">{x.goals}</b> Tore / {x.played} Sp.
+                              {t.teamGoals > 0 && <> · {Math.round((x.goals / t.teamGoals) * 100)} %</>}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-[11px] text-mute">% = Anteil an allen Toren des Teams. Ob ein Spieler heute spielt (Verletzung, Aufstellung), weiss die App nicht – darum nur zur Info.</p>
+                </>
+              )}
+            </section>
+          )}
 
           <section className="rounded-2xl bg-panel p-5">
             <h2 className="mb-3 font-semibold">Warum?</h2>

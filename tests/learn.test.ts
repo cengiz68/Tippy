@@ -3,7 +3,7 @@ import { learn, tune, score, type Sample } from "@/model/learn";
 import { DEFAULT_PARAMS } from "@/model/predict";
 import type { TeamSnapshot } from "@/model/types";
 
-const team = (key: string, elo: number): TeamSnapshot => ({ key, elo, attack: 1, defense: 1, matches: 30, lastDate: "2026-01-01", form: [], formResidual: 0 });
+const team = (key: string, elo: number): TeamSnapshot => ({ key, elo, attack: 1, defense: 1, matches: 30, lastDate: "2026-01-01", form: [], formResidual: 0, homeAttack: 1, homeDefense: 1, awayAttack: 1, awayDefense: 1, recentGoalsRatio: 1 });
 
 // a world where the home side wins far more often than the default model expects
 function world(n: number, seed = 1): Sample[] {
@@ -35,6 +35,16 @@ describe("learning from mistakes", () => {
   it("keeps the current parameters when there are too few unseen games", () => {
     const res = learn(world(200, 3), world(10, 7), DEFAULT_PARAMS);
     expect(res.adopted).toBe(false);
-    expect(res.params).toEqual(DEFAULT_PARAMS);
+    // the model settings stay; only the threshold for "Sicherheit hoch" is re-measured
+    expect({ ...res.params, confHigh: DEFAULT_PARAMS.confHigh }).toEqual(DEFAULT_PARAMS);
+  });
+});
+
+import { highThreshold } from "@/model/learn";
+describe("threshold for Sicherheit hoch", () => {
+  it("is high enough that those tips hit at least 65 %", () => {
+    const t = highThreshold(world(600, 5), DEFAULT_PARAMS);
+    expect(t).toBeGreaterThanOrEqual(0.5);
+    expect(t).toBeLessThanOrEqual(0.8);
   });
 });

@@ -115,6 +115,22 @@ export async function runSync(log: (s: string) => void = console.log) {
         n++;
       }
     })();
+    // top scorers (football-data free plan): shown on the match page
+    const saveScorer = db.prepare("INSERT OR REPLACE INTO scorers(comp, player, team, team_key, goals, assists, played) VALUES(?,?,?,?,?,?,?)");
+    for (const c of fdComps.filter((c) => c.kind === "club")) {
+      try {
+        const r = await fdGet<{ scorers: any[] }>(`/competitions/${c.fd}/scorers?limit=80`, 12 * 3600);
+        db.transaction(() => {
+          db.prepare("DELETE FROM scorers WHERE comp = ?").run(c.short);
+          for (const x of r.scorers ?? []) {
+            if (!x.team?.name || !x.player?.name) continue;
+            saveScorer.run(c.short, x.player.name, x.team.name, keyFor(x.team.name, "club"), x.goals ?? 0, x.assists ?? 0, x.playedMatches ?? 0);
+          }
+        })();
+      } catch (e) {
+        log(`Torschützen ${c.short}: ${(e as Error).message}`);
+      }
+    }
     fdOk = true;
     db.prepare("DELETE FROM fixtures WHERE id < 0").run(); // drop openfootball fallback games
     log(`football-data: ${n} Spiele von ${localDay(-1)} bis ${localDay(7)}`);

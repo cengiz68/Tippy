@@ -18,11 +18,17 @@ export default function Info() {
         <p><b className="text-ink">Direkte Duelle</b> wirken schwach. <b className="text-ink">Verletzte & Sperren</b> senken die Torerwartung – gewichtet nach Einsatzminuten und Scorerpunkten des Spielers. <b className="text-ink">Form der Top-Spieler</b> vergleicht die Ratings der Stammspieler. (Verletzte & Spielerform brauchen den API-Football-Pro-Plan.)</p>
         <p>Die kurzfristige Mannschaftsform wird angezeigt, im Backtest brachte sie aber zusätzlich zum Elo keinen Vorteil – deshalb verändert sie die Prozente nicht.</p>
       </Item>
+      <Item t="Tore">
+        <p>Aus den erwarteten Toren beider Teams berechnet Tippwert, wie wahrscheinlich 0, 1, 2, 3, 4 oder 5+ Tore sind – daraus Über/Unter 1.5, 2.5 und 3.5. Grundlage sind die Torbilanz (neue Spiele zählen mehr), die Heim-/Auswärtsstärke und der aktuelle Tortrend der letzten 6 Spiele. Die Top-Torschützen werden angezeigt, verändern die Prozente aber nicht, weil unbekannt ist, ob sie spielen.</p>
+      </Item>
+      <Item t="Tipp-Empfehlung">
+        <p>Ist ein Ausgang klar (ab 45 %), empfiehlt Tippwert diesen. Ist das Spiel offen, empfiehlt es die doppelte Chance (z. B. 1X = Heimsieg oder Unentschieden). Liegt Unentschieden fast gleichauf vorne, wird X empfohlen.</p>
+      </Item>
       <Item t="4 · Sicherheitsfaktor">
-        <p>Kombiniert, wie klar der Favorit ist, wie viele Spieldaten es zu beiden Teams gibt und ob Infos zu Ausfällen vorliegen. Er ist auf 95 begrenzt: Im Fussball gibt es keine sicheren Tipps.</p>
+        <p>„Hoch“ gibt es erst ab der Favoriten-Chance, ab der früher mindestens 65 % der Tipps richtig waren (wird wöchentlich neu gemessen). Kombiniert, wie klar der Favorit ist, wie viele Spieldaten es zu beiden Teams gibt und ob Infos zu Ausfällen vorliegen. Er ist auf 95 begrenzt: Im Fussball gibt es keine sicheren Tipps.</p>
       </Item>
       <Item t="5 · Aus Fehlern lernen">
-        <p>Die Teamstärken ändern sich nach jedem Resultat. Zusätzlich lernt das Modell jede Woche aus seinen Fehlern: Es stellt seine Gewichte an den Spielen der letzten 18 Monate neu ein und prüft sie an den letzten 6 Monaten. Eine neue Einstellung wird nur übernommen, wenn sie dort besser tippt. So wird es nicht schlechter, sondern höchstens besser. Ergebnisse siehe „Bilanz“.</p>
+        <p>Die Teamstärken ändern sich nach jedem Resultat. Zusätzlich lernt das Modell jede Woche aus seinen Fehlern: Nach jedem Spiel steht auf der Spielseite, warum der Tipp richtig oder falsch war; die Seite „Bilanz“ zählt die Fehlerarten. Es stellt seine Gewichte an den Spielen der letzten 18 Monate neu ein und prüft sie an den letzten 6 Monaten. Dabei zählen Fehler bei Sieg/Remis/Niederlage und bei der Anzahl Tore. Eine neue Einstellung wird nur übernommen, wenn sie dort besser tippt. Neue Faktoren (Heim-/Auswärtsstärke, Tortrend, Müdigkeit) schaltet das Lernen nur ein, wenn sie helfen. So wird es nicht schlechter, sondern höchstens besser. Ergebnisse siehe „Bilanz“.</p>
       </Item>
       <Item t="Datenquellen">
         <p>Spielplan & Resultate: football-data.org (Top 5 Ligen, Champions League, WM/EM) und API-Football (Europa League, Nations League, Verletzte – falls verfügbar). Vereins-Historie: openfootball (football.json). Länderspiele: martj42/international_results.</p>

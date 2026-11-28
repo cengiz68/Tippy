@@ -111,3 +111,36 @@ export function learnLog(): LearnEntry[] {
     return [];
   }
 }
+
+export interface ScorerRow {
+  comp: string;
+  player: string;
+  goals: number;
+  assists: number;
+  played: number;
+}
+
+/** top scorers of a team in league + Champions League (summed per player) */
+export function scorersFor(teamKey: string, limit = 3): ScorerRow[] {
+  return getDb()
+    .prepare(
+      `SELECT GROUP_CONCAT(comp, ' + ') AS comp, player, SUM(goals) goals, SUM(COALESCE(assists,0)) assists, SUM(played) played
+       FROM scorers WHERE team_key = ? GROUP BY player ORDER BY goals DESC, assists DESC LIMIT ?`,
+    )
+    .all(teamKey, limit) as ScorerRow[];
+}
+
+/** goals the team scored this season in the competitions above (for the share of a scorer) */
+export function teamGoalsThisSeason(teamKey: string, since: string): number {
+  const r = getDb()
+    .prepare(
+      `SELECT COALESCE(SUM(CASE WHEN home = ? THEN hg ELSE ag END), 0) g FROM history
+       WHERE (home = ? OR away = ?) AND date >= ? AND comp IN ('PL','LL','BL','SA','L1','CL')`,
+    )
+    .get(teamKey, teamKey, teamKey, since) as { g: number };
+  return r.g;
+}
+
+export function fixtureKeys(id: number): { home_key: string; away_key: string } | null {
+  return (getDb().prepare("SELECT home_key, away_key FROM fixtures WHERE id = ?").get(id) as any) ?? null;
+}

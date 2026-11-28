@@ -61,6 +61,9 @@ export interface Prediction {
   btts: number;
   topScores: { h: number; a: number; p: number }[];
   tip: "1" | "X" | "2";
+  /** what the app recommends: a single outcome, or a double chance when nothing is clear */
+  pick: { label: "1" | "X" | "2" | "1X" | "X2" | "12"; p: number };
+  goals: GoalsForecast;
   doubleChance: { tip: "1X" | "X2" | "12"; p: number };
   factors: Factor[];
   confidence: Confidence;
@@ -87,4 +90,21 @@ export interface TeamSnapshot {
   lastDate: string | null;
   form: FormEntry[];
   formResidual: number;
+  /** attack/defence only from home games (for the home side) or away games */
+  homeAttack: number;
+  homeDefense: number;
+  awayAttack: number;
+  awayDefense: number;
+  /** goals per game (scored + conceded) in the last 6 games relative to the long-term average */
+  recentGoalsRatio: number;
+}
+
+export interface GoalsForecast {
+  expected: number;
+  /** P(total goals = 0, 1, 2, 3, 4, 5+) */
+  dist: number[];
+  over15: number;
+  over25: number;
+  over35: number;
+  likely: number;
 }

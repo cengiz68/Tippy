@@ -1,5 +1,7 @@
 import { backtest, learnLog, liveRecord } from "@/lib/queries";
 import { MatchRow, Panel } from "@/components/ui";
+import { explainMiss } from "@/model/review";
+import type { FixtureRow } from "@/lib/queries";
 
 const f = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -59,10 +61,64 @@ function Learning() {
   );
 }
 
+function Analysis({ games }: { games: FixtureRow[] }) {
+  const rows = games.map((g) => ({ g, r: explainMiss(g.pred!, g.hg!, g.ag!, { home: g.home_name, away: g.away_name }) }));
+  const n = rows.length;
+  const tipHits = rows.filter((x) => x.r.correct).length;
+  const pickHits = rows.filter((x) => x.r.pickCorrect).length;
+  const expected = rows.reduce((s, x) => s + Math.max(x.g.pred!.probs.home, x.g.pred!.probs.draw, x.g.pred!.probs.away), 0);
+  const ou = rows.filter((x) => x.r.overUnderCorrect).length;
+  const kinds = [
+    ["remis-verpasst", "Unentschieden nicht erwartet"],
+    ["favorit-verloren", "Überraschung – Aussenseiter gewann"],
+    ["knapp", "Knappes Spiel, anderer Sieger"],
+  ] as const;
+  const leagues = [...new Set(rows.map((x) => x.g.league_name))].map((l) => {
+    const sel = rows.filter((x) => x.g.league_name === l);
+    return { l, n: sel.length, hit: sel.filter((x) => x.r.pickCorrect).length };
+  }).sort((a, b) => b.n - a.n);
+  return (
+    <section className="rounded-2xl bg-panel p-5">
+      <h2 className="font-semibold">Fehleranalyse</h2>
+      <div className="mt-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+        <div className="rounded-xl bg-panel2 p-3"><p className="tabular text-xl font-bold">{pickHits}/{n}</p><p className="text-[11px] text-mute">Empfehlung richtig</p></div>
+        <div className="rounded-xl bg-panel2 p-3"><p className="tabular text-xl font-bold">{tipHits}/{n}</p><p className="text-[11px] text-mute">Einzeltipp 1/X/2 richtig</p></div>
+        <div className="rounded-xl bg-panel2 p-3"><p className="tabular text-xl font-bold">{expected.toFixed(1)}</p><p className="text-[11px] text-mute">Treffer laut Modell erwartet</p></div>
+        <div className="rounded-xl bg-panel2 p-3"><p className="tabular text-xl font-bold">{ou}/{n}</p><p className="text-[11px] text-mute">Über/Unter 2.5 richtig</p></div>
+      </div>
+      <p className="mt-3 text-sm text-mute">
+        {n < 30
+          ? `Erst ${n} Spiele – zu wenig für ein Urteil. Erwartet waren ${expected.toFixed(1)} Treffer, eingetroffen ${tipHits}. Ab etwa 30 Spielen wird die Bilanz aussagekräftig.`
+          : tipHits < expected - 1.5
+          ? "Weniger Treffer als das Modell selbst erwartet hat. Bei wenigen Spielen ist das oft Pech – wenn es so bleibt, korrigiert das wöchentliche Lernen."
+          : tipHits > expected + 1.5
+            ? "Mehr Treffer als erwartet – auch das kann Glück sein."
+            : "Treffer etwa so viele wie erwartet – die Prozente stimmen."}
+      </p>
+      <h3 className="mb-2 mt-4 text-sm font-semibold">Warum lag der Einzeltipp daneben?</h3>
+      <ul className="space-y-1 text-sm">
+        {kinds.map(([k, label]) => (
+          <li key={k} className="flex justify-between gap-3"><span className="text-mute">{label}</span><span className="tabular">{rows.filter((x) => x.r.kind === k).length}</span></li>
+        ))}
+      </ul>
+      {leagues.length > 1 && (
+        <>
+          <h3 className="mb-2 mt-4 text-sm font-semibold">Nach Liga (Empfehlung)</h3>
+          <ul className="space-y-1 text-sm">
+            {leagues.map((x) => (
+              <li key={x.l} className="flex justify-between gap-3"><span className="text-mute">{x.l}</span><span className="tabular">{x.hit}/{x.n}</span></li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
 export default function Bilanz() {
   const bt = backtest();
   const live = liveRecord();
-  const hits = live.filter((x) => x.pred?.tip === (x.hg! > x.ag! ? "1" : x.hg === x.ag ? "X" : "2")).length;
+  const hits = live.filter((x) => (x.pred?.pick?.label ?? x.pred?.tip ?? "").includes(x.hg! > x.ag! ? "1" : x.hg === x.ag ? "X" : "2")).length;
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Bilanz</h1>
@@ -71,9 +127,10 @@ export default function Bilanz() {
         {live.length === 0 ? (
           <p className="mt-1 text-sm text-mute">Noch keine beendeten Spiele. Die Bilanz füllt sich automatisch.</p>
         ) : (
-          <p className="mt-1 text-sm"><b className="tabular text-xl">{hits} von {live.length}</b> Tipps richtig ({f(hits / live.length)})</p>
+          <p className="mt-1 text-sm"><b className="tabular text-xl">{hits} von {live.length}</b> Empfehlungen richtig ({f(hits / live.length)})</p>
         )}
       </section>
+      {live.length > 0 && <Analysis games={live} />}
       {live.length > 0 && <Panel title="Letzte Spiele">{live.slice(0, 15).map((x) => <MatchRow key={x.id} f={x} showDate />)}</Panel>}
       <Learning />
       {bt && <Stats title="Test an Vereinsspielen (letzte 6 Monate)" r={bt.club} />}

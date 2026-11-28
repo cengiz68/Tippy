@@ -1,15 +1,20 @@
 {
-  "homeAdvElo": 45,
+  "homeAdvElo": 30,
   "muHome": 1.55,
   "muAway": 1.2,
   "muNeutral": 1.35,
   "eloWeight": 0.9,
   "supremacyScale": 7.4,
-  "rho": 0,
+  "rho": -0.05,
   "formWeight": 0,
-  "h2hWeight": 0.04,
+  "h2hWeight": 0.02,
   "absenceWeight": 0.18,
   "playerFormWeight": 0.08,
   "temperature": 0.9,
-  "drawShift": 0
+  "drawShift": 0,
+  "homeFormWeight": 0.25,
+  "recentGoalsWeight": 0,
+  "restWeight": 0,
+  "goalsScale": 1.1,
+  "confHigh": 0.5
 }

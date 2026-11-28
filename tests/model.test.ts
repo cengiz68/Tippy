@@ -149,3 +149,72 @@ describe("calibration", () => {
     expect(sum3(draw)).toBeCloseTo(1, 9);
   });
 });
+
+describe("goal forecast", () => {
+  it("distribution sums to 1 and matches over/under", () => {
+    const s = summarize(scoreMatrix(1.6, 1.2, -0.1));
+    const g = s.goals;
+    expect(g.dist.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
+    expect(g.over25).toBeCloseTo(1 - g.dist[0] - g.dist[1] - g.dist[2], 9);
+    expect(g.over15).toBeGreaterThan(g.over25);
+    expect(g.over25).toBeGreaterThan(g.over35);
+    expect(g.expected).toBeGreaterThan(2.5);
+    expect(g.expected).toBeLessThan(3.1);
+  });
+  it("goal-rich teams get more expected goals", () => {
+    const st = new RatingState();
+    let d = Date.parse("2025-01-01");
+    for (let i = 0; i < 20; i++) {
+      d += 4 * 86400000;
+      const date = new Date(d).toISOString().slice(0, 10);
+      st.process({ date, home: "wild", away: "x" + i, hg: 4, ag: 3, comp: "l" });
+      st.process({ date, home: "tight", away: "y" + i, hg: 0, ag: 0, comp: "l" });
+    }
+    const a = predict(st, { date: "2025-06-01", home: "wild", away: "x1" });
+    const b = predict(st, { date: "2025-06-01", home: "tight", away: "y1" });
+    expect(a.goals.expected).toBeGreaterThan(b.goals.expected + 1);
+  });
+});
+
+describe("new factors", () => {
+  const st = new RatingState();
+  let d = Date.parse("2025-01-01");
+  for (let i = 0; i < 16; i++) {
+    d += 5 * 86400000;
+    const date = new Date(d).toISOString().slice(0, 10);
+    st.process({ date, home: "fortress", away: "o" + i, hg: 3, ag: 0, comp: "l" });
+    st.process({ date, home: "p" + i, away: "fortress", hg: 2, ag: 0, comp: "l" });
+    st.process({ date, home: "q" + i, away: "r" + i, hg: 1, ag: 1, comp: "l" });
+  }
+  it("a team strong only at home gets a boost at home when the factor is on", () => {
+    const fx = { date: "2025-06-01", home: "fortress", away: "q3" };
+    const off = predict(st, fx, { ...DEFAULT_PARAMS, homeFormWeight: 0 });
+    const on = predict(st, fx, { ...DEFAULT_PARAMS, homeFormWeight: 1 });
+    expect(on.probs.home).toBeGreaterThan(off.probs.home);
+    expect(on.factors.some((f) => f.key === "venue")).toBe(true);
+  });
+  it("a tired team (2 days rest) loses a bit", () => {
+    const last = st.snapshot("fortress").lastDate!;
+    const soon = new Date(Date.parse(last) + 2 * 86400000).toISOString().slice(0, 10);
+    const fx = { date: soon, home: "fortress", away: "q3" };
+    const off = predict(st, fx, { ...DEFAULT_PARAMS, restWeight: 0 });
+    const on = predict(st, fx, { ...DEFAULT_PARAMS, restWeight: 0.1 });
+    expect(on.probs.home).toBeLessThan(off.probs.home);
+  });
+});
+
+describe("pick and confidence threshold", () => {
+  it("recommends a double chance when nothing is clear, and a single tip for a clear favourite", () => {
+    const st = new RatingState();
+    const even = predict(st, { date: "2025-01-01", home: "a", away: "b", neutral: true });
+    expect(["1X", "X2", "12", "X"]).toContain(even.pick.label);
+    const strong = new RatingState();
+    for (const m of season("stark", "schwach", ["c", "d", "e"])) strong.process(m);
+    const fav = predict(strong, { date: "2025-12-01", home: "stark", away: "schwach" });
+    expect(fav.pick.label).toBe("1");
+  });
+  it("hoch needs at least the configured favourite probability", () => {
+    const c = confidence({ probs: { home: 0.57, draw: 0.25, away: 0.18 }, matchesHome: 80, matchesAway: 80, hasAbsenceData: true, highMin: 0.6 });
+    expect(c.level).not.toBe("hoch");
+  });
+});

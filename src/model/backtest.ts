@@ -5,6 +5,8 @@ export interface Evaluated {
   level: ConfidenceLevel;
   hg: number;
   ag: number;
+  /** P(total goals = 0..4, 5+) and expected total */
+  goals?: { dist: number[]; expected: number };
 }
 
 export interface Metrics {
@@ -14,6 +16,9 @@ export interface Metrics {
   logLoss: number;
   byLevel: Record<ConfidenceLevel, { n: number; hit: number }>;
   calibration: { bucket: string; n: number; predicted: number; actual: number }[];
+  goalsLogLoss: number;
+  over25Accuracy: number;
+  goalsMae: number;
 }
 
 export function outcome(hg: number, ag: number): "home" | "draw" | "away" {
@@ -21,7 +26,7 @@ export function outcome(hg: number, ag: number): "home" | "draw" | "away" {
 }
 
 export function metrics(rows: Evaluated[]): Metrics {
-  let hit = 0, brier = 0, ll = 0;
+  let hit = 0, brier = 0, ll = 0, gll = 0, ouHit = 0, mae = 0, gn = 0;
   const byLevel: Metrics["byLevel"] = { hoch: { n: 0, hit: 0 }, mittel: { n: 0, hit: 0 }, niedrig: { n: 0, hit: 0 } };
   const buckets = new Map<number, { n: number; p: number; a: number }>();
   for (const r of rows) {
@@ -32,6 +37,14 @@ export function metrics(rows: Evaluated[]): Metrics {
     if (ok) hit++;
     for (const k of keys) brier += (r.probs[k] - (k === o ? 1 : 0)) ** 2;
     ll -= Math.log(Math.max(1e-9, r.probs[o]));
+    if (r.goals) {
+      const t = r.hg + r.ag;
+      gll -= Math.log(Math.max(1e-9, r.goals.dist[Math.min(5, t)]));
+      const pOver = 1 - r.goals.dist[0] - r.goals.dist[1] - r.goals.dist[2];
+      if ((pOver >= 0.5) === (t > 2)) ouHit++;
+      mae += Math.abs(r.goals.expected - t);
+      gn++;
+    }
     byLevel[r.level].n++;
     if (ok) byLevel[r.level].hit++;
     // calibration of the favourite's probability
@@ -53,6 +66,9 @@ export function metrics(rows: Evaluated[]): Metrics {
     calibration: [...buckets.entries()]
       .sort((a, b) => a[0] - b[0])
       .map(([b, e]) => ({ bucket: `${b * 10}-${b * 10 + 10}%`, n: e.n, predicted: e.p / e.n, actual: e.a / e.n })),
+    goalsLogLoss: gn ? gll / gn : 0,
+    over25Accuracy: gn ? ouHit / gn : 0,
+    goalsMae: gn ? mae / gn : 0,
   };
 }
 

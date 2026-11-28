@@ -54,7 +54,10 @@ for (const m of history) {
   state.process(m);
 }
 
-const summary = (x: Metrics) => ({ n: x.n, accuracy: x.accuracy, brier: x.brier, logLoss: x.logLoss });
+const summary = (x: Metrics) => ({
+  n: x.n, accuracy: x.accuracy, brier: x.brier, logLoss: x.logLoss,
+  goalsLogLoss: x.goalsLogLoss, over25Accuracy: x.over25Accuracy, goalsMae: x.goalsMae,
+});
 const report: any = { createdAt: new Date().toISOString(), trainFrom, validFrom };
 const pct = (x: number) => (x * 100).toFixed(1) + "%";
 
@@ -79,8 +82,10 @@ for (const kind of ["club", "nat"] as const) {
     current: summary(res.current), candidate: summary(res.candidate), changes: res.changes,
   });
   console.log(`\n${kind === "club" ? "Vereine" : "Länderspiele"}: ${train.length} Trainings-, ${valid.length} Testspiele`);
-  console.log(`  bisher: Treffer ${pct(res.current.accuracy)}  LogLoss ${res.current.logLoss.toFixed(4)}`);
-  console.log(`  neu:    Treffer ${pct(res.candidate.accuracy)}  LogLoss ${res.candidate.logLoss.toFixed(4)}`);
+  const line = (m: Metrics) => `Treffer ${pct(m.accuracy)}  LogLoss ${m.logLoss.toFixed(4)}  Ü/U2.5 ${pct(m.over25Accuracy)}  Tor-Abweichung ${m.goalsMae.toFixed(2)}`;
+  console.log(`  bisher: ${line(res.current)}`);
+  console.log(`  neu:    ${line(res.candidate)}`);
+  console.log(`  "Sicherheit hoch" ab ${Math.round(res.params.confHigh * 100)} % Favoriten-Chance`);
   console.log(`  ${res.adopted ? "→ übernommen" : "→ nicht übernommen (nicht besser)"}`, res.changes);
 }
 

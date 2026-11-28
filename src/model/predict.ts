@@ -22,6 +22,16 @@ export interface ModelParams {
   temperature: number;
   /** calibration: log-shift of the draw probability */
   drawShift: number;
+  /** venue-specific strength (home team at home, away team away) */
+  homeFormWeight: number;
+  /** current goal trend of both teams (last 6 games) */
+  recentGoalsWeight: number;
+  /** fatigue: fewer than 4 days since the last game */
+  restWeight: number;
+  /** overall goal level */
+  goalsScale: number;
+  /** minimum favourite probability for "Sicherheit hoch" */
+  confHigh: number;
 }
 
 export const DEFAULT_PARAMS: ModelParams = {
@@ -38,6 +48,11 @@ export const DEFAULT_PARAMS: ModelParams = {
   playerFormWeight: 0.08,
   temperature: 1,
   drawShift: 0,
+  homeFormWeight: 0,
+  recentGoalsWeight: 0,
+  restWeight: 0,
+  goalsScale: 1,
+  confHigh: 0.6,
 };
 
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
@@ -94,8 +109,9 @@ export function predictFrom(ctx: MatchContext, fx: FixtureInput, params: ModelPa
   const lhE = Math.max(0.15, (total + sup) / 2);
   const laE = Math.max(0.15, (total - sup) / 2);
   const w = params.eloWeight;
-  let lh = Math.exp((1 - w) * Math.log(lhS) + w * Math.log(lhE));
-  let la = Math.exp((1 - w) * Math.log(laS) + w * Math.log(laE));
+  const gs = params.goalsScale ?? 1;
+  let lh = gs * Math.exp((1 - w) * Math.log(lhS) + w * Math.log(lhE));
+  let la = gs * Math.exp((1 - w) * Math.log(laS) + w * Math.log(laE));
 
   const factors: Factor[] = [];
   let cur: Probs = probsOf(lh, la, params.rho);
@@ -122,6 +138,28 @@ export function predictFrom(ctx: MatchContext, fx: FixtureInput, params: ModelPa
     const m = Math.exp(params.formWeight * fr);
     const word = (r: number) => (r > 0.15 ? "besser als erwartet" : r < -0.15 ? "schlechter als erwartet" : "wie erwartet");
     apply("form", "Aktuelle Form", `Heim ${word(sh.formResidual)}, Gast ${word(sa.formResidual)} (letzte 6 Spiele)`, m, 1 / m);
+  }
+
+  // 3b) home strength at home / away strength away
+  const hw = params.homeFormWeight ?? 0;
+  if (hw && !neutral && sh.homeAttack) {
+    const mh = Math.pow((sh.homeAttack / sh.attack) * (sa.awayDefense / sa.defense), hw);
+    const ma = Math.pow((sa.awayAttack / sa.attack) * (sh.homeDefense / sh.defense), hw);
+    apply("venue", "Heim- & Auswärtsstärke", `Heimteam zu Hause: ${(sh.homeAttack * (params.muHome ?? 1.5)).toFixed(1)} Tore/Spiel · Gast auswärts: ${(sa.awayAttack * (params.muAway ?? 1.2)).toFixed(1)} Tore/Spiel`, mh, ma);
+  }
+
+  // 3c) fatigue
+  const rw = params.restWeight ?? 0;
+  if (rw) {
+    const tired = (last: string | null) => {
+      const d = daysSince(last, fx.date);
+      return last && d > 0 && d < 4 ? (4 - d) / 3 : 0;
+    };
+    const th = tired(sh.lastDate), ta = tired(sa.lastDate);
+    if (th || ta) {
+      const rest = (last: string | null) => `${Math.round(daysSince(last, fx.date))} Tage Pause`;
+      apply("rest", "Müdigkeit", `Heim: ${rest(sh.lastDate)} · Gast: ${rest(sa.lastDate)}`, Math.exp(-rw * th + 0.5 * rw * ta), Math.exp(-rw * ta + 0.5 * rw * th));
+    }
   }
 
   // 4) head to head
@@ -161,6 +199,16 @@ export function predictFrom(ctx: MatchContext, fx: FixtureInput, params: ModelPa
     apply("players", "Form der Top-Spieler", `Ø Rating ${fx.squadRating.home.toFixed(2)} : ${fx.squadRating.away.toFixed(2)}`, m, 1 / m);
   }
 
+  // 7) current goal trend (affects how many goals, not who wins)
+  const gw = params.recentGoalsWeight ?? 0;
+  if (gw && sh.recentGoalsRatio && sa.recentGoalsRatio) {
+    const m = Math.pow(sh.recentGoalsRatio * sa.recentGoalsRatio, gw / 2);
+    if (Math.abs(m - 1) > 0.01) {
+      const word = m > 1 ? "mehr" : "weniger";
+      apply("goaltrend", "Aktueller Tortrend", `In den letzten Spielen fielen ${word} Tore als sonst (Heim ×${sh.recentGoalsRatio.toFixed(2)}, Gast ×${sa.recentGoalsRatio.toFixed(2)})`, m, m);
+    }
+  }
+
   const final = probsOf(lh, la, params.rho);
   const raw = { home: final.home, draw: final.draw, away: final.away };
   const probs = calibrate(raw, params.temperature ?? 1, params.drawShift ?? 0);
@@ -180,8 +228,16 @@ export function predictFrom(ctx: MatchContext, fx: FixtureInput, params: ModelPa
     { tip: "12" as const, p: probs.home + probs.away },
   ].sort((a, b) => b.p - a.p);
 
+  const pmax = Math.max(probs.home, probs.draw, probs.away);
+  let pick: Prediction["pick"];
+  if (probs.draw >= pmax - 0.03 && pmax >= 0.3 && probs.draw >= 0.3) pick = { label: "X", p: probs.draw };
+  else if (pmax >= 0.45) pick = { label: tip, p: pmax };
+  else pick = { label: dcs[0].tip, p: dcs[0].p };
+
   return {
     probs,
+    pick,
+    goals: final.goals,
     lambdas: { home: lh, away: la },
     over25: final.over25,
     btts: final.btts,
@@ -192,6 +248,7 @@ export function predictFrom(ctx: MatchContext, fx: FixtureInput, params: ModelPa
     confidence: confidence({
       probs, matchesHome: sh.matches, matchesAway: sa.matches, hasAbsenceData: !!fx.hasAbsenceData,
       staleDays: Math.max(daysSince(sh.lastDate, fx.date), daysSince(sa.lastDate, fx.date)),
+      highMin: params.confHigh ?? 0.6,
     }),
     teams: { home: sh, away: sa },
     h2h,

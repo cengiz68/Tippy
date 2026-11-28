@@ -1,5 +1,5 @@
 {
-  "createdAt": "2026-11-26T20:36:34.471Z",
+  "createdAt": "2026-11-28T07:43:18.534Z",
   "trainFrom": "2024-12-05",
   "validFrom": "2026-05-29",
   "club": {
@@ -16,7 +16,12 @@
       "absenceWeight": 0.18,
       "playerFormWeight": 0.08,
       "temperature": 1,
-      "drawShift": 0
+      "drawShift": 0,
+      "homeFormWeight": 0,
+      "recentGoalsWeight": 0,
+      "restWeight": 0,
+      "goalsScale": 1,
+      "confHigh": 0.56
     },
     "period": "2026-08-15 – 2026-11-25",
     "model": {
@@ -26,12 +31,12 @@
       "logLoss": 0.9459637857302129,
       "byLevel": {
         "hoch": {
-          "n": 195,
-          "hit": 135
+          "n": 156,
+          "hit": 116
         },
         "mittel": {
-          "n": 306,
-          "hit": 153
+          "n": 345,
+          "hit": 172
         },
         "niedrig": {
           "n": 125,
@@ -75,7 +80,10 @@
           "predicted": 0.8179596942409165,
           "actual": 0.6666666666666666
         }
-      ]
+      ],
+      "goalsLogLoss": 1.7099426053218705,
+      "over25Accuracy": 0.5846645367412141,
+      "goalsMae": 1.4705820198977615
     },
     "eloOnly": {
       "n": 626,
@@ -84,12 +92,12 @@
       "logLoss": 0.9479436428919884,
       "byLevel": {
         "hoch": {
-          "n": 179,
-          "hit": 125
+          "n": 145,
+          "hit": 104
         },
         "mittel": {
-          "n": 323,
-          "hit": 168
+          "n": 357,
+          "hit": 189
         },
         "niedrig": {
           "n": 124,
@@ -127,7 +135,10 @@
           "predicted": 0.7285630149027817,
           "actual": 0.9069767441860465
         }
-      ]
+      ],
+      "goalsLogLoss": 1.7099850753588681,
+      "over25Accuracy": 0.5862619808306709,
+      "goalsMae": 1.4707242367823963
     },
     "baseline": {
       "n": 626,
@@ -155,153 +166,167 @@
           "predicted": 0.4482758620689599,
           "actual": 0.4680511182108626
         }
-      ]
+      ],
+      "goalsLogLoss": 0,
+      "over25Accuracy": 0,
+      "goalsMae": 0
     }
   },
   "nat": {
     "params": {
-      "homeAdvElo": 45,
+      "homeAdvElo": 30,
       "muHome": 1.55,
       "muAway": 1.2,
       "muNeutral": 1.35,
       "eloWeight": 0.9,
       "supremacyScale": 7.4,
-      "rho": 0,
+      "rho": -0.05,
       "formWeight": 0,
-      "h2hWeight": 0.04,
+      "h2hWeight": 0.02,
       "absenceWeight": 0.18,
       "playerFormWeight": 0.08,
       "temperature": 0.9,
-      "drawShift": 0
+      "drawShift": 0,
+      "homeFormWeight": 0.25,
+      "recentGoalsWeight": 0,
+      "restWeight": 0,
+      "goalsScale": 1.1,
+      "confHigh": 0.5
     },
     "period": "2026-05-30 – 2026-11-17",
     "model": {
       "n": 573,
-      "accuracy": 0.5968586387434555,
-      "brier": 0.5182603923763106,
-      "logLoss": 0.881997501170159,
+      "accuracy": 0.6038394415357766,
+      "brier": 0.5153287345365004,
+      "logLoss": 0.8766573379569149,
       "byLevel": {
         "hoch": {
-          "n": 227,
-          "hit": 159
+          "n": 229,
+          "hit": 160
         },
         "mittel": {
           "n": 284,
-          "hit": 152
+          "hit": 156
         },
         "niedrig": {
-          "n": 62,
-          "hit": 31
+          "n": 60,
+          "hit": 30
         }
       },
       "calibration": [
         {
           "bucket": "30-40%",
-          "n": 50,
-          "predicted": 0.38078049250693907,
-          "actual": 0.28
+          "n": 45,
+          "predicted": 0.38031201972705325,
+          "actual": 0.3333333333333333
         },
         {
           "bucket": "40-50%",
-          "n": 142,
-          "predicted": 0.4501877802523497,
-          "actual": 0.45774647887323944
+          "n": 148,
+          "predicted": 0.4521695555969652,
+          "actual": 0.4797297297297297
         },
         {
           "bucket": "50-60%",
-          "n": 120,
-          "predicted": 0.5468476891415809,
-          "actual": 0.5833333333333334
+          "n": 114,
+          "predicted": 0.5495207290066981,
+          "actual": 0.5789473684210527
         },
         {
           "bucket": "60-70%",
-          "n": 103,
-          "predicted": 0.6521742915936222,
-          "actual": 0.6310679611650486
+          "n": 93,
+          "predicted": 0.6528746629402701,
+          "actual": 0.5913978494623656
         },
         {
           "bucket": "70-80%",
           "n": 98,
-          "predicted": 0.7451635380263179,
-          "actual": 0.7551020408163265
+          "predicted": 0.7434264932918316,
+          "actual": 0.7346938775510204
         },
         {
           "bucket": "80-90%",
-          "n": 49,
-          "predicted": 0.8420208897608245,
-          "actual": 0.8775510204081632
+          "n": 59,
+          "predicted": 0.8379048221863903,
+          "actual": 0.864406779661017
         },
         {
           "bucket": "90-100%",
-          "n": 11,
-          "predicted": 0.9241564250901539,
+          "n": 16,
+          "predicted": 0.925868649713723,
           "actual": 1
         }
-      ]
+      ],
+      "goalsLogLoss": 1.716915835420049,
+      "over25Accuracy": 0.6003490401396161,
+      "goalsMae": 1.467928342720519
     },
     "eloOnly": {
       "n": 573,
-      "accuracy": 0.5968586387434555,
-      "brier": 0.520818346097151,
-      "logLoss": 0.8862493805824823,
+      "accuracy": 0.6020942408376964,
+      "brier": 0.5173755806406279,
+      "logLoss": 0.880613281386516,
       "byLevel": {
         "hoch": {
-          "n": 210,
-          "hit": 147
+          "n": 215,
+          "hit": 151
         },
         "mittel": {
-          "n": 298,
+          "n": 291,
           "hit": 162
         },
         "niedrig": {
-          "n": 65,
-          "hit": 33
+          "n": 67,
+          "hit": 32
         }
       },
       "calibration": [
         {
           "bucket": "30-40%",
-          "n": 63,
-          "predicted": 0.382087814968857,
-          "actual": 0.30158730158730157
+          "n": 58,
+          "predicted": 0.3814120404954694,
+          "actual": 0.3103448275862069
         },
         {
           "bucket": "40-50%",
-          "n": 152,
-          "predicted": 0.4489615240888033,
-          "actual": 0.48026315789473684
+          "n": 153,
+          "predicted": 0.45077016065326014,
+          "actual": 0.48366013071895425
         },
         {
           "bucket": "50-60%",
-          "n": 121,
-          "predicted": 0.544536895577828,
-          "actual": 0.6033057851239669
+          "n": 118,
+          "predicted": 0.5471384268483631,
+          "actual": 0.5847457627118644
         },
         {
           "bucket": "60-70%",
-          "n": 120,
-          "predicted": 0.6501777195042316,
-          "actual": 0.6583333333333333
+          "n": 111,
+          "predicted": 0.6520640046279604,
+          "actual": 0.6666666666666666
         },
         {
           "bucket": "70-80%",
-          "n": 79,
-          "predicted": 0.744800701892694,
-          "actual": 0.7848101265822784
+          "n": 87,
+          "predicted": 0.7485714742991919,
+          "actual": 0.7701149425287356
         },
         {
           "bucket": "80-90%",
-          "n": 32,
-          "predicted": 0.8423667346777448,
-          "actual": 0.9375
+          "n": 38,
+          "predicted": 0.8458448621560466,
+          "actual": 0.9210526315789473
         },
         {
           "bucket": "90-100%",
-          "n": 6,
-          "predicted": 0.913857380475143,
+          "n": 8,
+          "predicted": 0.924727780731268,
           "actual": 1
         }
-      ]
+      ],
+      "goalsLogLoss": 1.7163314919627728,
+      "over25Accuracy": 0.6090750436300174,
+      "goalsMae": 1.466990308968092
     },
     "baseline": {
       "n": 573,
@@ -329,7 +354,10 @@
           "predicted": 0.47329059829059444,
           "actual": 0.4816753926701571
         }
-      ]
+      ],
+      "goalsLogLoss": 0,
+      "over25Accuracy": 0,
+      "goalsMae": 0
     }
   }
 }

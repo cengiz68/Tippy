@@ -34,6 +34,10 @@ export function getDb(): Database.Database {
     );
     CREATE TABLE IF NOT EXISTS api_cache (url TEXT PRIMARY KEY, fetched_at INTEGER NOT NULL, body TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS api_log (day TEXT PRIMARY KEY, count INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS scorers (
+      comp TEXT NOT NULL, player TEXT NOT NULL, team TEXT NOT NULL, team_key TEXT NOT NULL,
+      goals INTEGER, assists INTEGER, played INTEGER, PRIMARY KEY (comp, player)
+    );
     CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
   `);
   return db;
