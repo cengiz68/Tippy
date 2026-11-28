@@ -1,0 +1,93 @@
+import Link from "next/link";
+import { bestTipsFor } from "@/lib/queries";
+import { localDay } from "@/lib/sync";
+import { ConfDot, TeamLogo, dayLabel, shortName, time } from "@/components/ui";
+import { FAMILY_LABEL, FAMILY_OF, hits, marketLabel } from "@/model/markets";
+
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+export default function BesteTipps() {
+  const today = localDay(0), tomorrow = localDay(1);
+  const all = bestTipsFor([today, tomorrow]);
+  const open = all.filter((t) => t.status === "NS" || t.status === "TBD").slice(0, 5);
+  const done = all.filter((t) => !(t.status === "NS" || t.status === "TBD"));
+  const combo = open.reduce((a, t) => a * t.tip_score, 1);
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-bold">Beste 5 Tipps</h1>
+        <p className="mt-1 text-sm text-mute">
+          Die sichersten Tipps für heute und morgen – gemischt aus Sieg, doppelter Chance, Toren und „beide treffen“.
+          Höchstens ein Tipp pro Spiel.
+        </p>
+      </div>
+
+      {open.length === 0 && <p className="rounded-2xl bg-panel p-8 text-center text-mute">Heute und morgen gibt es keine passenden Spiele mehr.</p>}
+
+      <ol className="space-y-3">
+        {open.map((t, i) => (
+          <li key={t.id}>
+            <Link href={`/spiel/${t.id}/`} className="flex items-center gap-4 rounded-2xl bg-panel p-4 hover:bg-panel2">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-panel2 text-sm font-bold text-mute">{i + 1}</span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-mute">
+                  {t.day === today ? "Heute" : t.day === tomorrow ? "Morgen" : dayLabel(t.day)} {time(t.kickoff)} · {t.league_name}
+                </p>
+                <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm">
+                  {t.home_logo && <TeamLogo src={t.home_logo} name={t.home_name} size={16} />}
+                  <span className="truncate">{shortName(t.home_name)} – {shortName(t.away_name)}</span>
+                  {t.away_logo && <TeamLogo src={t.away_logo} name={t.away_name} size={16} />}
+                </p>
+                <p className="mt-1.5 font-semibold leading-snug">{marketLabel(t.market, shortName(t.home_name), shortName(t.away_name))}</p>
+                <p className="mt-0.5 text-[11px] text-mute">
+                  {FAMILY_LABEL[FAMILY_OF[t.market]]} · Modell {pct(t.tip_p)}
+                  {t.tip_measured !== null && <> · früher eingetroffen {pct(t.tip_measured)}</>}
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <span className="tabular text-2xl font-bold">{pct(t.tip_score)}</span>
+                {t.pred && <ConfDot level={t.pred.confidence.level} />}
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ol>
+
+      {open.length > 1 && (
+        <p className="rounded-2xl bg-panel p-4 text-sm text-mute">
+          Jeder Tipp einzeln ist ziemlich sicher – <b className="text-ink">alle {open.length} zusammen</b> (Kombi) stimmen aber nur mit etwa{" "}
+          <b className="tabular text-ink">{pct(combo)}</b>. Je mehr Tipps man kombiniert, desto wahrscheinlicher geht einer daneben.
+        </p>
+      )}
+
+      {done.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-mute">Heute schon gespielt</h2>
+          <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-panel">
+            {done.map((t) => {
+              const finished = ["FT", "AET", "PEN"].includes(t.status) && t.hg !== null;
+              const ok = finished ? hits(t.market, t.hg!, t.ag!) : null;
+              return (
+                <li key={t.id}>
+                  <Link href={`/spiel/${t.id}/`} className="flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-panel2">
+                    <span className="min-w-0">
+                      <span className="block truncate">{shortName(t.home_name)} – {shortName(t.away_name)} {finished && <b className="tabular">{t.hg}:{t.ag}</b>}</span>
+                      <span className="block truncate text-xs text-mute">{marketLabel(t.market, shortName(t.home_name), shortName(t.away_name))} · {pct(t.tip_score)}</span>
+                    </span>
+                    <span className={ok === null ? "text-xs text-mute" : ok ? "text-emerald-400" : "text-rose-400"}>{ok === null ? "läuft" : ok ? "✓" : "✗"}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      <p className="text-xs text-mute">
+        Die Prozente sind ehrlich geprüft: Jede Woche misst die App, wie oft solche Tipps bei vergangenen Spielen wirklich eingetroffen sind, und
+        korrigiert die Modell-Prozente damit. Die Liste wird alle 3 Stunden neu berechnet; sobald ein Spiel läuft, bleibt sein Tipp stehen.
+      </p>
+    </div>
+  );
+}

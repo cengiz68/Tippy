@@ -38,6 +38,10 @@ export function getDb(): Database.Database {
       comp TEXT NOT NULL, player TEXT NOT NULL, team TEXT NOT NULL, team_key TEXT NOT NULL,
       goals INTEGER, assists INTEGER, played INTEGER, PRIMARY KEY (comp, player)
     );
+    CREATE TABLE IF NOT EXISTS best_tips (
+      fixture_id INTEGER PRIMARY KEY, market TEXT NOT NULL, p REAL NOT NULL, score REAL NOT NULL, measured REAL,
+      rank INTEGER, current INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
   `);
   return db;

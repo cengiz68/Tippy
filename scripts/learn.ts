@@ -10,6 +10,8 @@ import { loadHistory, buildState } from "../src/lib/engine";
 import { contextFor, DEFAULT_PARAMS, type ModelParams } from "../src/model/predict";
 import { learn, evaluate, type Sample } from "../src/model/learn";
 import { metrics, baseRates, type Metrics } from "../src/model/backtest";
+import { buildCalibration, marketsFor } from "../src/model/markets";
+import { predictFrom } from "../src/model/predict";
 import type { MatchRecord } from "../src/model/types";
 
 const DATA = path.join(process.cwd(), "data");
@@ -29,7 +31,8 @@ const readJson = <T>(p: string, fallback: T): T => {
 };
 
 const log: any[] = readJson(LOG, []);
-if (process.argv.includes("--if-due") && log.length) {
+const CAL = path.join(DATA, "market-calibration.json");
+if (process.argv.includes("--if-due") && log.length && fs.existsSync(CAL)) {
   const last = Date.parse(log[log.length - 1].date);
   if (Date.now() - last < 6 * DAY) {
     console.log(`Lernen übersprungen – letztes Training am ${log[log.length - 1].date.slice(0, 10)}`);
@@ -59,6 +62,7 @@ const summary = (x: Metrics) => ({
   goalsLogLoss: x.goalsLogLoss, over25Accuracy: x.over25Accuracy, goalsMae: x.goalsMae,
 });
 const report: any = { createdAt: new Date().toISOString(), trainFrom, validFrom };
+const calRows: Parameters<typeof buildCalibration>[0] = [];
 const pct = (x: number) => (x * 100).toFixed(1) + "%";
 
 for (const kind of ["club", "nat"] as const) {
@@ -70,6 +74,7 @@ for (const kind of ["club", "nat"] as const) {
   const eloOnly: ModelParams = { ...res.params, eloWeight: 1, formWeight: 0, h2hWeight: 0, temperature: 1, drawShift: 0 };
   const br = baseRates(train.map((s) => ({ ...s.fx, hg: s.hg, ag: s.ag, comp: "" })));
   const model = metrics(evaluate(valid, res.params));
+  for (const s of valid) calRows.push({ markets: marketsFor(predictFrom(s.ctx, s.fx, res.params)), hg: s.hg, ag: s.ag });
   report[kind] = {
     params: res.params,
     period: `${valid[0]?.fx.date} – ${valid.at(-1)?.fx.date}`,
@@ -90,4 +95,12 @@ for (const kind of ["club", "nat"] as const) {
 }
 
 fs.writeFileSync(path.join(DATA, "backtest.json"), JSON.stringify(report, null, 2));
+const cal = buildCalibration(calRows);
+fs.writeFileSync(CAL, JSON.stringify(cal, null, 2));
+console.log("\nTipp-Arten – gemessen auf Testspielen (Modell ≥ 80 %):");
+for (const [k, list] of Object.entries(cal)) {
+  const sel = list!.filter((b) => b.lo >= 0.8);
+  const n = sel.reduce((a, b) => a + b.n, 0), h = sel.reduce((a, b) => a + b.hit, 0);
+  if (n) console.log(`  ${k.padEnd(7)} n=${String(n).padStart(4)}  eingetroffen ${pct(h / n)}`);
+}
 fs.writeFileSync(LOG, JSON.stringify(log.slice(-104), null, 2));

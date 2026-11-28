@@ -8,6 +8,7 @@ import { importClubHistory, importNationalHistory, scheduledFromOpenfootball, fa
 import { TeamMatcher } from "./teammatch";
 import { buildState, loadHistory, loadParams } from "./engine";
 import { predict, DEFAULT_PARAMS, type ModelParams } from "@/model/predict";
+import { bestTips, type MarketCalibration } from "@/model/markets";
 import type { Absence } from "@/model/types";
 
 export const TZ = "Europe/Zurich";
@@ -262,6 +263,24 @@ export async function runSync(log: (s: string) => void = console.log) {
       n++;
     }
   })();
+  // "Beste 5": safest mixed tips for today and tomorrow. Tips of games that already started stay frozen.
+  let cal: MarketCalibration | null = null;
+  try {
+    cal = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", "market-calibration.json"), "utf8"));
+  } catch {}
+  const soon = (db.prepare(`SELECT f.id, p.data FROM fixtures f JOIN predictions p ON p.fixture_id = f.id
+    WHERE f.status IN ('NS','TBD') AND f.day IN (?, ?) AND f.kickoff > ?`).all(localDay(0), localDay(1), now) as { id: number; data: string }[])
+    .map((r) => ({ id: r.id, pred: JSON.parse(r.data) }));
+  const best = bestTips(soon, cal, 5, 2);
+  db.transaction(() => {
+    db.prepare("UPDATE best_tips SET current = 0 WHERE fixture_id IN (SELECT id FROM fixtures WHERE status IN ('NS','TBD') AND kickoff > ?)").run(now);
+    const ins = db.prepare(`INSERT INTO best_tips(fixture_id, market, p, score, measured, rank, current, updated_at) VALUES(?,?,?,?,?,?,1,?)
+      ON CONFLICT(fixture_id) DO UPDATE SET market=excluded.market, p=excluded.p, score=excluded.score, measured=excluded.measured,
+      rank=excluded.rank, current=1, updated_at=excluded.updated_at`);
+    best.forEach((t, i) => ins.run(t.fixtureId, t.key, t.p, t.score, t.measured, i + 1, now));
+  })();
+  log(`Beste 5: ${best.map((t) => t.key).join(", ")}`);
+
   setMeta("last_sync", now);
   const clubUntil = db.prepare("SELECT MAX(date) d FROM history WHERE home NOT LIKE 'nat:%'").get() as { d: string };
   setMeta("history_until", clubUntil.d);

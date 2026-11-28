@@ -24,6 +24,9 @@ export default function Info() {
       <Item t="Tipp-Empfehlung">
         <p>Ist ein Ausgang klar (ab 45 %), empfiehlt Tippwert diesen. Ist das Spiel offen, empfiehlt es die doppelte Chance (z. B. 1X = Heimsieg oder Unentschieden). Liegt Unentschieden fast gleichauf vorne, wird X empfohlen.</p>
       </Item>
+      <Item t="Beste 5 Tipps">
+        <p>Für jedes Spiel von heute und morgen rechnet Tippwert alle Tipp-Arten durch (Sieg, Unentschieden, doppelte Chance, Über/Unter 1.5, 2.5, 3.5 Tore, beide treffen ja/nein) und wählt die 5 sichersten – höchstens einen pro Spiel und höchstens zwei derselben Art. Die Prozente werden mit der gemessenen Trefferquote ähnlicher Tipps aus vergangenen Spielen korrigiert.</p>
+      </Item>
       <Item t="4 · Sicherheitsfaktor">
         <p>„Hoch“ gibt es erst ab der Favoriten-Chance, ab der früher mindestens 65 % der Tipps richtig waren (wird wöchentlich neu gemessen). Kombiniert, wie klar der Favorit ist, wie viele Spieldaten es zu beiden Teams gibt und ob Infos zu Ausfällen vorliegen. Er ist auf 95 begrenzt: Im Fussball gibt es keine sicheren Tipps.</p>
       </Item>

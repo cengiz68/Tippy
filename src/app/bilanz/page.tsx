@@ -1,4 +1,5 @@
-import { backtest, learnLog, liveRecord } from "@/lib/queries";
+import { backtest, bestTipsRecord, learnLog, liveRecord } from "@/lib/queries";
+import { FAMILY_LABEL, FAMILY_OF, hits } from "@/model/markets";
 import { MatchRow, Panel } from "@/components/ui";
 import { explainMiss } from "@/model/review";
 import type { FixtureRow } from "@/lib/queries";
@@ -115,6 +116,26 @@ function Analysis({ games }: { games: FixtureRow[] }) {
   );
 }
 
+function BestRecord() {
+  const rows = bestTipsRecord().map((t) => ({ t, ok: hits(t.market, t.hg!, t.ag!) }));
+  if (!rows.length) return null;
+  const n = rows.length, ok = rows.filter((x) => x.ok).length;
+  const expected = rows.reduce((a, x) => a + x.t.tip_score, 0);
+  const fams = [...new Set(rows.map((x) => FAMILY_OF[x.t.market]))];
+  return (
+    <section className="rounded-2xl bg-panel p-5">
+      <h2 className="font-semibold">Beste 5 – Bilanz</h2>
+      <p className="mt-1 text-sm"><b className="tabular text-xl">{ok} von {n}</b> richtig ({f(ok / n)}) · erwartet waren {expected.toFixed(1)}</p>
+      <ul className="mt-3 space-y-1 text-sm">
+        {fams.map((fam) => {
+          const sel = rows.filter((x) => FAMILY_OF[x.t.market] === fam);
+          return <li key={fam} className="flex justify-between gap-3"><span className="text-mute">{FAMILY_LABEL[fam]}</span><span className="tabular">{sel.filter((x) => x.ok).length}/{sel.length}</span></li>;
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export default function Bilanz() {
   const bt = backtest();
   const live = liveRecord();
@@ -130,6 +151,7 @@ export default function Bilanz() {
           <p className="mt-1 text-sm"><b className="tabular text-xl">{hits} von {live.length}</b> Empfehlungen richtig ({f(hits / live.length)})</p>
         )}
       </section>
+      <BestRecord />
       {live.length > 0 && <Analysis games={live} />}
       {live.length > 0 && <Panel title="Letzte Spiele">{live.slice(0, 15).map((x) => <MatchRow key={x.id} f={x} showDate />)}</Panel>}
       <Learning />

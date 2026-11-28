@@ -144,3 +144,28 @@ export function teamGoalsThisSeason(teamKey: string, since: string): number {
 export function fixtureKeys(id: number): { home_key: string; away_key: string } | null {
   return (getDb().prepare("SELECT home_key, away_key FROM fixtures WHERE id = ?").get(id) as any) ?? null;
 }
+
+export interface BestTipRow extends FixtureRow {
+  market: import("@/model/markets").MarketKey;
+  tip_p: number;
+  tip_score: number;
+  tip_measured: number | null;
+  tip_rank: number;
+}
+
+const BEST_SELECT = `SELECT f.*, p.data, p.created_at, b.market, b.p AS tip_p, b.score AS tip_score, b.measured AS tip_measured, b.rank AS tip_rank
+  FROM best_tips b JOIN fixtures f ON f.id = b.fixture_id LEFT JOIN predictions p ON p.fixture_id = f.id WHERE b.current = 1`;
+
+/** the current "Beste 5" plus today's tips that already kicked off */
+export function bestTipsFor(days: string[]): BestTipRow[] {
+  return (getDb().prepare(`${BEST_SELECT} AND f.day IN (${days.map(() => "?").join(",")}) ORDER BY b.score DESC`).all(...days) as any[]).map(
+    (r) => ({ ...rowToFixture(r), market: r.market, tip_p: r.tip_p, tip_score: r.tip_score, tip_measured: r.tip_measured, tip_rank: r.tip_rank }),
+  );
+}
+
+/** all finished "Beste 5" tips, newest first */
+export function bestTipsRecord(): BestTipRow[] {
+  return (getDb().prepare(`${BEST_SELECT} AND f.status IN ('FT','AET','PEN') AND f.hg IS NOT NULL ORDER BY f.kickoff DESC`).all() as any[]).map(
+    (r) => ({ ...rowToFixture(r), market: r.market, tip_p: r.tip_p, tip_score: r.tip_score, tip_measured: r.tip_measured, tip_rank: r.tip_rank }),
+  );
+}
