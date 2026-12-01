@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { bestTipsFor } from "@/lib/queries";
+import { backtest, bestTipsFor } from "@/lib/queries";
 import { localDay } from "@/lib/sync";
 import { ConfDot, TeamLogo, dayLabel, shortName, time } from "@/components/ui";
 import { FAMILY_LABEL, FAMILY_OF, hits, marketLabel, type Family } from "@/model/markets";
@@ -19,6 +19,10 @@ export function BestTipsView({ n }: { n: 3 | 5 }) {
   const open = all.filter((t) => t.status === "NS" || t.status === "TBD").slice(0, n);
   const done = all.filter((t) => !(t.status === "NS" || t.status === "TBD"));
   const combo = open.reduce((a, t) => a * t.tip_score, 1);
+  const pair = open.slice(0, 2);
+  const pairP = pair.reduce((a, t) => a * t.tip_score, 1);
+  const combos = backtest()?.combos as Record<string, { n: number; hit: number }> | undefined;
+  const rate = (k: number) => (combos?.[k]?.n ? Math.round((combos[k].hit / combos[k].n) * 100) : null);
 
   return (
     <div className="space-y-5">
@@ -81,7 +85,22 @@ export function BestTipsView({ n }: { n: 3 | 5 }) {
         ))}
       </ol>
 
-      {open.length > 1 && (
+      {pair.length === 2 && (
+        <section className="rounded-2xl bg-emerald-500/10 p-4 ring-1 ring-emerald-500/30">
+          <h2 className="font-semibold">Sicherste 2er-Kombi</h2>
+          <p className="mt-1 text-sm">
+            Tipp 1 + Tipp 2 zusammen: <b className="tabular">{pct(pairP)}</b> Chance, dass beide stimmen.
+          </p>
+          {rate(2) !== null && (
+            <p className="mt-1 text-xs text-mute">
+              Früher war die beste 2er-Kombi eines Tages zu {rate(2)}% komplett richtig, die 3er zu {rate(3)}%, die 5er nur zu {rate(5)}%.
+              Mehr als 2 Tipps zu kombinieren lohnt sich kaum.
+            </p>
+          )}
+        </section>
+      )}
+
+      {open.length > 2 && (
         <p className="rounded-2xl bg-panel p-4 text-sm text-mute">
           Jeder Tipp einzeln ist ziemlich sicher – <b className="text-ink">alle {open.length} zusammen</b> (Kombi) stimmen aber nur mit etwa{" "}
           <b className="tabular text-ink">{pct(combo)}</b>. Je mehr Tipps man kombiniert, desto wahrscheinlicher geht einer daneben.

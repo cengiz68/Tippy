@@ -136,6 +136,36 @@ function BestRecord() {
   );
 }
 
+const COMP_NAME: Record<string, string> = {
+  CL: "Champions League", PL: "Premier League", LL: "LaLiga", BL: "Bundesliga", SA: "Serie A", L1: "Ligue 1", nat: "Länderspiele",
+};
+
+function Leagues({ byComp }: { byComp: Record<string, any> }) {
+  const rows = Object.entries(byComp)
+    .map(([c, v]) => ({ c, fav: v.favourite.n ? v.favourite.hit / v.favourite.n : 0, favN: v.favourite.n, dc: v.doubleChance.n ? v.doubleChance.hit / v.doubleChance.n : 0 }))
+    .sort((a, b) => b.fav - a.fav);
+  return (
+    <section className="rounded-2xl bg-panel p-5">
+      <h2 className="font-semibold">Wie gut tippt die App pro Liga?</h2>
+      <p className="mb-3 mt-1 text-xs text-mute">Gemessen an echten Spielen der letzten 2 Jahre</p>
+      <table className="w-full text-sm tabular">
+        <thead className="text-left text-xs text-mute">
+          <tr><th className="py-1 font-normal">Wettbewerb</th><th className="text-right font-normal">Siegtipp ab 60 %</th><th className="text-right font-normal">Doppelte Chance ab 85 %</th></tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.c} className="border-t border-line">
+              <td className="py-1.5">{COMP_NAME[r.c] ?? r.c}</td>
+              <td className={`text-right ${r.fav < 0.65 ? "text-amber-300" : r.fav >= 0.75 ? "text-emerald-400" : ""}`}>{f(r.fav)}</td>
+              <td className="text-right">{f(r.dc)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 export default function Bilanz() {
   const bt = backtest();
   const live = liveRecord();
@@ -154,6 +184,7 @@ export default function Bilanz() {
       <BestRecord />
       {live.length > 0 && <Analysis games={live} />}
       {live.length > 0 && <Panel title="Letzte Spiele">{live.slice(0, 15).map((x) => <MatchRow key={x.id} f={x} showDate />)}</Panel>}
+      {bt?.byComp && <Leagues byComp={bt.byComp} />}
       <Learning />
       {bt && <Stats title="Test an Vereinsspielen (letzte 6 Monate)" r={bt.club} />}
       {bt && <Stats title="Test an Länderspielen (letzte 6 Monate)" r={bt.nat} />}

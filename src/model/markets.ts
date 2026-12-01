@@ -63,7 +63,45 @@ export function marketLabel(key: MarketKey, home: string, away: string): string 
 /** how often a market really came true at a given model probability (measured weekly on unseen games) */
 export type MarketCalibration = Partial<Record<MarketKey, { lo: number; n: number; hit: number }[]>>;
 
+/** overall calibration plus one per competition (PL, LL, …, "nat") */
+export interface CalibrationSet {
+  all: MarketCalibration;
+  byComp: Record<string, MarketCalibration>;
+}
+
+/** accepts the old file format (a plain MarketCalibration) as well */
+export function toCalibrationSet(raw: unknown): CalibrationSet | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as any;
+  if (r.all && r.byComp) return r as CalibrationSet;
+  return { all: r as MarketCalibration, byComp: {} };
+}
+
 export const BUCKET = 0.05;
+
+function pooled(key: MarketKey, p: number, cal: MarketCalibration | undefined, minN: number): { n: number; hit: number } | null {
+  const list = cal?.[key];
+  if (!list?.length) return null;
+  const near = [...list].sort((a, b) => Math.abs(a.lo + BUCKET / 2 - p) - Math.abs(b.lo + BUCKET / 2 - p));
+  let n = 0, hit = 0;
+  for (const b of near) {
+    if (Math.abs(b.lo + BUCKET / 2 - p) > 0.15) break;
+    n += b.n;
+    hit += b.hit;
+    if (n >= minN) break;
+  }
+  return n >= minN ? { n, hit } : null;
+}
+
+/** measured hit rate for this market and probability – from the same competition if there is enough data, else overall */
+export function calibratedFor(key: MarketKey, p: number, set: CalibrationSet | null, comp?: string, minN = 30): { p: number; measured: number | null } {
+  if (!set) return { p, measured: null };
+  const m = (comp && pooled(key, p, set.byComp[comp], minN)) || pooled(key, p, set.all, minN);
+  if (!m) return { p, measured: null };
+  const rate = m.hit / m.n;
+  const w = m.n / (m.n + 40);
+  return { p: w * rate + (1 - w) * p, measured: rate };
+}
 
 export function calibrated(key: MarketKey, p: number, cal: MarketCalibration | null, minN = 30): { p: number; measured: number | null } {
   const list = cal?.[key];
@@ -82,6 +120,12 @@ export function calibrated(key: MarketKey, p: number, cal: MarketCalibration | n
   // blend measured rate with the model, the more games the more weight
   const w = n / (n + 40);
   return { p: w * rate + (1 - w) * p, measured: rate };
+}
+
+export function buildCalibrationSet(rows: { markets: { key: MarketKey; p: number }[]; hg: number; ag: number; comp: string }[]): CalibrationSet {
+  const byComp: Record<string, MarketCalibration> = {};
+  for (const c of new Set(rows.map((r) => r.comp))) byComp[c] = buildCalibration(rows.filter((r) => r.comp === c));
+  return { all: buildCalibration(rows), byComp };
 }
 
 export function buildCalibration(rows: { markets: { key: MarketKey; p: number }[]; hg: number; ag: number }[]): MarketCalibration {
@@ -111,8 +155,8 @@ export interface TipCandidate {
 
 /** the safest tips: at most one per match and at most `perFamily` of each kind so the list stays mixed */
 export function bestTips(
-  fixtures: { id: number; pred: Prediction }[],
-  cal: MarketCalibration | null,
+  fixtures: { id: number; pred: Prediction; comp?: string }[],
+  cal: CalibrationSet | MarketCalibration | null,
   n = 5,
   perFamily = 2,
 ): TipCandidate[] {
@@ -120,7 +164,7 @@ export function bestTips(
   for (const f of fixtures) {
     if (f.pred.teams.home.matches < 10 || f.pred.teams.away.matches < 10) continue;
     for (const m of marketsFor(f.pred)) {
-      const c = calibrated(m.key, m.p, cal);
+      const c = calibratedFor(m.key, m.p, toCalibrationSet(cal), f.comp);
       all.push({ fixtureId: f.id, key: m.key, p: m.p, score: c.p, measured: c.measured });
     }
   }
@@ -135,6 +179,28 @@ export function bestTips(
     out.push(c);
     usedFix.add(c.fixtureId);
     famCount.set(fam, (famCount.get(fam) ?? 0) + 1);
+  }
+  return out;
+}
+
+/** how often "all k best tips of a day" were completely right */
+export function measureCombos(
+  days: { id: number; pred: Prediction; comp?: string; hg: number; ag: number }[][],
+  cal: CalibrationSet | null,
+  sizes = [2, 3, 5],
+): Record<number, { n: number; hit: number; expected: number }> {
+  const out: Record<number, { n: number; hit: number; expected: number }> = {};
+  for (const k of sizes) {
+    let n = 0, hit = 0, exp = 0;
+    for (const day of days) {
+      const tips = bestTips(day, cal, k, 2);
+      if (tips.length < k) continue;
+      n++;
+      const byId = new Map(day.map((g) => [g.id, g]));
+      if (tips.every((t) => hits(t.key, byId.get(t.fixtureId)!.hg, byId.get(t.fixtureId)!.ag))) hit++;
+      exp += tips.reduce((a, t) => a * t.score, 1);
+    }
+    out[k] = { n, hit, expected: n ? exp / n : 0 };
   }
   return out;
 }

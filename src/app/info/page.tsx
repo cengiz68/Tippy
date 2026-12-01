@@ -24,6 +24,9 @@ export default function Info() {
       <Item t="Tipp-Empfehlung">
         <p>Ist ein Ausgang klar (ab 45 %), empfiehlt Tippwert diesen. Ist das Spiel offen, empfiehlt es die doppelte Chance (z. B. 1X = Heimsieg oder Unentschieden). Liegt Unentschieden fast gleichauf vorne, wird X empfohlen.</p>
       </Item>
+      <Item t="So tippst du am sichersten">
+        <p>Aus tausenden vergangenen Spielen: Am sichersten ist „Favorit verliert nicht“ (doppelte Chance), wenn die App mindestens 90 % sagt – das stimmte in über 90 % der Fälle. Kombiniere höchstens 2 Tipps: 2er-Kombis waren meist richtig, 5er-Kombis gingen mehr als die Hälfte der Zeit daneben. Siegtipps in der Premier League sind am unberechenbarsten, Champions League, LaLiga und Serie A am besten vorhersagbar (siehe „Bilanz“). Wichtig: Sichere Tipps haben bei Wettanbietern sehr kleine Quoten – ein Fehltipp frisst den Gewinn vieler richtiger.</p>
+      </Item>
       <Item t="Beste 5 Tipps">
         <p>Für jedes Spiel von heute und morgen rechnet Tippwert alle Tipp-Arten durch (Sieg, Unentschieden, doppelte Chance, Über/Unter 1.5, 2.5, 3.5 Tore, beide treffen ja/nein) und wählt die 5 sichersten – höchstens einen pro Spiel und höchstens zwei derselben Art. Die Prozente werden mit der gemessenen Trefferquote ähnlicher Tipps aus vergangenen Spielen korrigiert.</p>
       </Item>

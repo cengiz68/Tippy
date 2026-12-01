@@ -8,7 +8,7 @@ import { importClubHistory, importNationalHistory, scheduledFromOpenfootball, fa
 import { TeamMatcher } from "./teammatch";
 import { buildState, loadHistory, loadParams } from "./engine";
 import { predict, DEFAULT_PARAMS, type ModelParams } from "@/model/predict";
-import { bestTips, type MarketCalibration } from "@/model/markets";
+import { bestTips, toCalibrationSet, type CalibrationSet } from "@/model/markets";
 import type { Absence } from "@/model/types";
 
 export const TZ = "Europe/Zurich";
@@ -264,13 +264,13 @@ export async function runSync(log: (s: string) => void = console.log) {
     }
   })();
   // "Beste 5": safest mixed tips for today and tomorrow. Tips of games that already started stay frozen.
-  let cal: MarketCalibration | null = null;
+  let cal: CalibrationSet | null = null;
   try {
-    cal = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", "market-calibration.json"), "utf8"));
+    cal = toCalibrationSet(JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", "market-calibration.json"), "utf8")));
   } catch {}
-  const soon = (db.prepare(`SELECT f.id, p.data FROM fixtures f JOIN predictions p ON p.fixture_id = f.id
-    WHERE f.status IN ('NS','TBD') AND f.day IN (?, ?) AND f.kickoff > ?`).all(localDay(0), localDay(1), now) as { id: number; data: string }[])
-    .map((r) => ({ id: r.id, pred: JSON.parse(r.data) }));
+  const soon = (db.prepare(`SELECT f.id, f.league_id, f.kind, p.data FROM fixtures f JOIN predictions p ON p.fixture_id = f.id
+    WHERE f.status IN ('NS','TBD') AND f.day IN (?, ?) AND f.kickoff > ?`).all(localDay(0), localDay(1), now) as { id: number; league_id: number; kind: string; data: string }[])
+    .map((r) => ({ id: r.id, pred: JSON.parse(r.data), comp: r.kind === "nat" ? "nat" : COMP_BY_ID.get(r.league_id)?.short }));
   const best = bestTips(soon, cal, 5, 2);
   db.transaction(() => {
     db.prepare("UPDATE best_tips SET current = 0 WHERE fixture_id IN (SELECT id FROM fixtures WHERE status IN ('NS','TBD') AND kickoff > ?)").run(now);

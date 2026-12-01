@@ -59,3 +59,28 @@ describe("thin ranges", () => {
     expect(c.p).toBeLessThan(0.96);
   });
 });
+
+import { buildCalibrationSet, calibratedFor, measureCombos, toCalibrationSet } from "@/model/markets";
+describe("calibration per competition", () => {
+  const rows = [
+    ...Array.from({ length: 60 }, (_, i) => ({ markets: [{ key: "1" as const, p: 0.72 }], hg: i < 36 ? 2 : 0, ag: i < 36 ? 0 : 1, comp: "PL" })),
+    ...Array.from({ length: 60 }, (_, i) => ({ markets: [{ key: "1" as const, p: 0.72 }], hg: i < 51 ? 2 : 0, ag: i < 51 ? 0 : 1, comp: "LL" })),
+  ];
+  const set = buildCalibrationSet(rows);
+  it("uses the league's own hit rate when it has enough games", () => {
+    expect(calibratedFor("1", 0.72, set, "PL").measured).toBeCloseTo(0.6, 9);
+    expect(calibratedFor("1", 0.72, set, "LL").measured).toBeCloseTo(0.85, 9);
+  });
+  it("falls back to the overall rate for unknown leagues", () => {
+    expect(calibratedFor("1", 0.72, set, "XX").measured).toBeCloseTo(0.725, 9);
+  });
+  it("reads the old file format", () => {
+    expect(toCalibrationSet({ O15: [] })?.byComp).toEqual({});
+  });
+  it("measures combos", () => {
+    const day = preds.map((x) => ({ ...x, hg: 2, ag: 1 }));
+    const res = measureCombos([day, day], null, [2, 3]);
+    expect(res[2].n).toBe(2);
+    expect(res[2].expected).toBeGreaterThan(0);
+  });
+});

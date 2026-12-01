@@ -7,6 +7,8 @@ export interface Sample {
   fx: FixtureInput;
   hg: number;
   ag: number;
+  /** competition code (PL, LL, … or "nat") */
+  comp?: string;
 }
 
 export const SEARCH_SPACE: Partial<Record<keyof ModelParams, number[]>> = {

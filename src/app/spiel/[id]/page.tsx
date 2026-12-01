@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { absencesFor, allFixtureIds, fixture, fixtureKeys, scorersFor, teamGoalsThisSeason, teamLabel } from "@/lib/queries";
+import { absencesFor, allFixtureIds, backtest, fixture, fixtureKeys, scorersFor, teamGoalsThisSeason, teamLabel } from "@/lib/queries";
 import { explainMiss } from "@/model/review";
+import { COMP_BY_ID } from "@/lib/competitions";
 import { ConfDot, TeamLogo, pct, tipLabel } from "@/components/ui";
 import type { FormEntry } from "@/model/types";
 
@@ -52,6 +53,9 @@ export default async function Spiel({ params }: { params: Promise<{ id: string }
       }))
     : [];
   const goalLabels = ["0", "1", "2", "3", "4", "5+"];
+  const compCode = f.kind === "nat" ? "nat" : COMP_BY_ID.get(f.league_id)?.short;
+  const compStats = compCode ? backtest()?.byComp?.[compCode] : null;
+  const hardLeague = compStats && compStats.favourite.n >= 30 && compStats.favourite.hit / compStats.favourite.n < 0.65;
   const why = p
     ? [
         `Teamstärke (Elo): ${f.home_name} ${Math.round(p.teams.home.elo)}, ${f.away_name} ${Math.round(p.teams.away.elo)}`,
@@ -91,6 +95,11 @@ export default async function Spiel({ params }: { params: Promise<{ id: string }
             <p className="text-xs text-mute">{finished ? "Tipp vor dem Spiel" : "Tipp"}</p>
             <p className="mt-1 text-xl font-bold">{tipLabel(f)} <span className="tabular text-mute">{pct(pickP)}</span></p>
             <p className="mt-1 flex items-center gap-2 text-sm text-mute"><ConfDot level={p.confidence.level} /> Sicherheit {p.confidence.level}</p>
+            {hardLeague && (
+              <p className="mt-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                Diese Liga ist schwer vorherzusagen: Siegtipps ab 60 % stimmten hier nur zu {Math.round((compStats.favourite.hit / compStats.favourite.n) * 100)}%. Doppelte Chance ist sicherer.
+              </p>
+            )}
 
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
               {[["1", p.probs.home, f.home_name], ["X", p.probs.draw, "Remis"], ["2", p.probs.away, f.away_name]].map(([k, v, n]) => (

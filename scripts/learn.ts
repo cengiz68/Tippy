@@ -10,7 +10,7 @@ import { loadHistory, buildState } from "../src/lib/engine";
 import { contextFor, DEFAULT_PARAMS, type ModelParams } from "../src/model/predict";
 import { learn, evaluate, type Sample } from "../src/model/learn";
 import { metrics, baseRates, type Metrics } from "../src/model/backtest";
-import { buildCalibration, marketsFor } from "../src/model/markets";
+import { buildCalibrationSet, marketsFor, measureCombos } from "../src/model/markets";
 import { predictFrom } from "../src/model/predict";
 import type { MatchRecord } from "../src/model/types";
 
@@ -52,7 +52,7 @@ for (const m of history) {
   const kind = CLUB_EVAL.has(m.comp) ? "club" : isNat(m) ? "nat" : null;
   if (kind && m.date >= trainFrom && state.known(m.home) && state.known(m.away)) {
     const fx = { date: m.date, home: m.home, away: m.away, neutral: m.neutral };
-    samples[kind][m.date >= validFrom ? "valid" : "train"].push({ ctx: contextFor(state, fx), fx, hg: m.hg, ag: m.ag });
+    samples[kind][m.date >= validFrom ? "valid" : "train"].push({ ctx: contextFor(state, fx), fx, hg: m.hg, ag: m.ag, comp: kind === "club" ? m.comp : "nat" });
   }
   state.process(m);
 }
@@ -62,7 +62,8 @@ const summary = (x: Metrics) => ({
   goalsLogLoss: x.goalsLogLoss, over25Accuracy: x.over25Accuracy, goalsMae: x.goalsMae,
 });
 const report: any = { createdAt: new Date().toISOString(), trainFrom, validFrom };
-const calRows: Parameters<typeof buildCalibration>[0] = [];
+const calRows: Parameters<typeof buildCalibrationSet>[0] = [];
+const allPreds: { id: number; pred: ReturnType<typeof predictFrom>; comp: string; hg: number; ag: number; date: string }[] = [];
 const pct = (x: number) => (x * 100).toFixed(1) + "%";
 
 for (const kind of ["club", "nat"] as const) {
@@ -74,7 +75,11 @@ for (const kind of ["club", "nat"] as const) {
   const eloOnly: ModelParams = { ...res.params, eloWeight: 1, formWeight: 0, h2hWeight: 0, temperature: 1, drawShift: 0 };
   const br = baseRates(train.map((s) => ({ ...s.fx, hg: s.hg, ag: s.ag, comp: "" })));
   const model = metrics(evaluate(valid, res.params));
-  for (const s of valid) calRows.push({ markets: marketsFor(predictFrom(s.ctx, s.fx, res.params)), hg: s.hg, ag: s.ag });
+  for (const s of valid) calRows.push({ markets: marketsFor(predictFrom(s.ctx, s.fx, res.params)), hg: s.hg, ag: s.ag, comp: s.comp ?? kind });
+  // league reliability and combos are measured on all ~2 years of games (more data, less noise)
+  for (const s of [...train, ...valid]) {
+    allPreds.push({ id: allPreds.length, pred: predictFrom(s.ctx, s.fx, res.params), comp: s.comp ?? kind, hg: s.hg, ag: s.ag, date: s.fx.date });
+  }
   report[kind] = {
     params: res.params,
     period: `${valid[0]?.fx.date} – ${valid.at(-1)?.fx.date}`,
@@ -94,13 +99,37 @@ for (const kind of ["club", "nat"] as const) {
   console.log(`  ${res.adopted ? "→ übernommen" : "→ nicht übernommen (nicht besser)"}`, res.changes);
 }
 
-fs.writeFileSync(path.join(DATA, "backtest.json"), JSON.stringify(report, null, 2));
-const cal = buildCalibration(calRows);
+const cal = buildCalibrationSet(calRows);
 fs.writeFileSync(CAL, JSON.stringify(cal, null, 2));
-console.log("\nTipp-Arten – gemessen auf Testspielen (Modell ≥ 80 %):");
-for (const [k, list] of Object.entries(cal)) {
-  const sel = list!.filter((b) => b.lo >= 0.8);
-  const n = sel.reduce((a, b) => a + b.n, 0), h = sel.reduce((a, b) => a + b.hit, 0);
-  if (n) console.log(`  ${k.padEnd(7)} n=${String(n).padStart(4)}  eingetroffen ${pct(h / n)}`);
+
+// how reliable is the app per competition?
+const byComp: Record<string, any> = {};
+for (const comp of [...new Set(allPreds.map((x) => x.comp))]) {
+  const sel = allPreds.filter((x) => x.comp === comp);
+  const outcome = (x: (typeof sel)[0]) => (x.hg > x.ag ? "1" : x.hg === x.ag ? "X" : "2");
+  const fav = sel.filter((x) => Math.max(x.pred.probs.home, x.pred.probs.away) >= 0.6);
+  const favHit = fav.filter((x) => (x.pred.probs.home > x.pred.probs.away ? x.hg > x.ag : x.ag > x.hg)).length;
+  const dc = sel.filter((x) => Math.max(x.pred.probs.home, x.pred.probs.away) + x.pred.probs.draw >= 0.85);
+  const dcHit = dc.filter((x) => (x.pred.probs.home >= x.pred.probs.away ? x.hg >= x.ag : x.ag >= x.hg)).length;
+  byComp[comp] = {
+    n: sel.length,
+    accuracy: sel.filter((x) => outcome(x) === x.pred.tip).length / sel.length,
+    favourite: { n: fav.length, hit: favHit },
+    doubleChance: { n: dc.length, hit: dcHit },
+  };
 }
+report.byComp = byComp;
+
+// how often were the k best tips of a day all right?
+const daysMap = new Map<string, typeof allPreds>();
+for (const x of allPreds) daysMap.set(x.date, [...(daysMap.get(x.date) ?? []), x]);
+report.combos = measureCombos([...daysMap.values()], cal);
+fs.writeFileSync(path.join(DATA, "backtest.json"), JSON.stringify(report, null, 2));
+
+console.log("\nPro Wettbewerb (Favorit ≥ 60 % / doppelte Chance ≥ 85 %):");
+for (const [c, v] of Object.entries(byComp)) {
+  console.log(`  ${c.padEnd(4)} Favorit ${pct(v.favourite.hit / (v.favourite.n || 1))} (n=${v.favourite.n})  DC ${pct(v.doubleChance.hit / (v.doubleChance.n || 1))} (n=${v.doubleChance.n})`);
+}
+console.log("Kombis (beste Tipps eines Tages, alle richtig):");
+for (const [k, v] of Object.entries(report.combos as Record<string, any>)) console.log(`  ${k}er: ${pct(v.hit / (v.n || 1))} (n=${v.n}, erwartet ${pct(v.expected)})`);
 fs.writeFileSync(LOG, JSON.stringify(log.slice(-104), null, 2));
