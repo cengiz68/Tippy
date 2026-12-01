@@ -2,7 +2,14 @@ import Link from "next/link";
 import { bestTipsFor } from "@/lib/queries";
 import { localDay } from "@/lib/sync";
 import { ConfDot, TeamLogo, dayLabel, shortName, time } from "@/components/ui";
-import { FAMILY_LABEL, FAMILY_OF, hits, marketLabel } from "@/model/markets";
+import { FAMILY_LABEL, FAMILY_OF, hits, marketLabel, type Family } from "@/model/markets";
+
+const FAMILY_HINT: Record<Family, string> = {
+  ergebnis: "1 von 3 Ausgängen",
+  doppelt: "2 von 3 Ausgängen",
+  tore: "Tore beider Teams zusammen",
+  beide: "jedes Team mind. 1 Tor",
+};
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -22,6 +29,16 @@ export function BestTipsView({ n }: { n: 3 | 5 }) {
           Höchstens ein Tipp pro Spiel.
         </p>
       </div>
+
+      <details className="rounded-2xl bg-panel px-4 py-3 text-sm">
+        <summary className="cursor-pointer font-medium">Was bedeuten die Zahlen?</summary>
+        <ul className="mt-2 space-y-1.5 text-mute">
+          <li><b className="text-ink">Berechnet:</b> die Chance, die die App aus Teamstärke, Torbilanz, Heimvorteil usw. ausrechnet.</li>
+          <li><b className="text-ink">Bei früheren solchen Tipps eingetroffen:</b> wie oft Tipps mit ähnlicher berechneter Chance bei vergangenen, echten Spielen wirklich gestimmt haben.</li>
+          <li><b className="text-ink">Grosse Zahl rechts:</b> die Mischung aus beidem – die ehrlichste Schätzung. Danach ist die Liste sortiert.</li>
+          <li><b className="text-ink">Doppelte Chance:</b> zwei Ausgänge gleichzeitig, z. B. 1X = Heimteam gewinnt oder Unentschieden.</li>
+        </ul>
+      </details>
 
       <div className="flex gap-2">
         {([3, 5] as const).map((k) => (
@@ -50,12 +67,13 @@ export function BestTipsView({ n }: { n: 3 | 5 }) {
                 </p>
                 <p className="mt-1.5 font-semibold leading-snug">{marketLabel(t.market, shortName(t.home_name), shortName(t.away_name))}</p>
                 <p className="mt-0.5 text-[11px] text-mute">
-                  {FAMILY_LABEL[FAMILY_OF[t.market]]} · Modell {pct(t.tip_p)}
-                  {t.tip_measured !== null && <> · früher eingetroffen {pct(t.tip_measured)}</>}
+                  {FAMILY_LABEL[FAMILY_OF[t.market]]} = {FAMILY_HINT[FAMILY_OF[t.market]]} · berechnet {pct(t.tip_p)}
+                  {t.tip_measured !== null && <> · bei früheren solchen Tipps eingetroffen: {pct(t.tip_measured)}</>}
                 </p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
-                <span className="tabular text-2xl font-bold">{pct(t.tip_score)}</span>
+                <span className="tabular text-2xl font-bold leading-none">{pct(t.tip_score)}</span>
+                <span className="text-[10px] uppercase tracking-wide text-mute">Chance</span>
                 {t.pred && <ConfDot level={t.pred.confidence.level} />}
               </div>
             </Link>
