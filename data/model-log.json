@@ -166,5 +166,95 @@
         1.1
       ]
     }
+  },
+  {
+    "date": "2026-12-04T10:10:11.670Z",
+    "kind": "club",
+    "nTrain": 2746,
+    "nValid": 686,
+    "adopted": false,
+    "current": {
+      "n": 686,
+      "accuracy": 0.5597667638483965,
+      "brier": 0.5605717125019187,
+      "logLoss": 0.9495568878931298,
+      "goalsLogLoss": 1.7136399768057458,
+      "over25Accuracy": 0.597667638483965,
+      "goalsMae": 1.4584605769022736
+    },
+    "candidate": {
+      "n": 686,
+      "accuracy": 0.5685131195335277,
+      "brier": 0.5621114695807112,
+      "logLoss": 0.9524576516420651,
+      "goalsLogLoss": 1.7118754279302018,
+      "over25Accuracy": 0.6020408163265306,
+      "goalsMae": 1.458336532705178
+    },
+    "changes": {
+      "homeAdvElo": [
+        60,
+        45
+      ],
+      "h2hWeight": [
+        0.03,
+        0
+      ],
+      "rho": [
+        -0.1,
+        0
+      ],
+      "temperature": [
+        1,
+        1.05
+      ],
+      "drawShift": [
+        0,
+        -0.1
+      ]
+    }
+  },
+  {
+    "date": "2026-12-04T10:10:11.670Z",
+    "kind": "nat",
+    "nTrain": 933,
+    "nValid": 564,
+    "adopted": false,
+    "current": {
+      "n": 564,
+      "accuracy": 0.601063829787234,
+      "brier": 0.5179141357130634,
+      "logLoss": 0.8802142786336168,
+      "goalsLogLoss": 1.7191748074734987,
+      "over25Accuracy": 0.599290780141844,
+      "goalsMae": 1.4716528943224654
+    },
+    "candidate": {
+      "n": 564,
+      "accuracy": 0.599290780141844,
+      "brier": 0.5192627860518143,
+      "logLoss": 0.8826908202761093,
+      "goalsLogLoss": 1.718741341195255,
+      "over25Accuracy": 0.6063829787234043,
+      "goalsMae": 1.4708850965711595
+    },
+    "changes": {
+      "eloWeight": [
+        0.9,
+        1
+      ],
+      "h2hWeight": [
+        0.02,
+        0
+      ],
+      "temperature": [
+        0.9,
+        0.95
+      ],
+      "drawShift": [
+        0,
+        -0.05
+      ]
+    }
   }
 ]
