@@ -5,6 +5,7 @@ import { ConfDot, TeamLogo, dayLabel, shortName, time } from "@/components/ui";
 import { FAMILY_LABEL, FAMILY_OF, hits, marketLabel, type Family } from "@/model/markets";
 import { oddsFor } from "@/lib/odds";
 import { priceFor } from "@/model/odds";
+import { AgentNote } from "@/components/agent-note";
 
 const FAMILY_HINT: Record<Family, string> = {
   ergebnis: "1 von 3 Ausgängen",
@@ -42,6 +43,7 @@ export function BestTipsView({ n }: { n: 3 | 5 }) {
           <li><b className="text-ink">Berechnet:</b> die Chance, die die App aus Teamstärke, Torbilanz, Heimvorteil usw. ausrechnet.</li>
           <li><b className="text-ink">Bei früheren solchen Tipps eingetroffen:</b> wie oft Tipps mit ähnlicher berechneter Chance bei vergangenen, echten Spielen wirklich gestimmt haben.</li>
           <li><b className="text-ink">Grosse Zahl rechts:</b> die Mischung aus beidem – die ehrlichste Schätzung. Danach ist die Liste sortiert.</li>
+          <li><b className="text-ink">✅ ⚠️ ❌ Agent:</b> Ein Claude-Agent prüft die Tipps vor dem Spiel auf Verletzungen, Sperren und Aufstellungen. Die Bewertung wird nur angezeigt, die Liste ändert sie nicht.</li>
           <li><b className="text-ink">Doppelte Chance:</b> zwei Ausgänge gleichzeitig, z. B. 1X = Heimteam gewinnt oder Unentschieden.</li>
         </ul>
       </details>
@@ -85,6 +87,7 @@ export function BestTipsView({ n }: { n: 3 | 5 }) {
                     </p>
                   ) : null;
                 })()}
+                <AgentNote fixtureId={t.id} market={t.market} compact />
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <span className="tabular text-2xl font-bold leading-none">{pct(t.tip_score)}</span>

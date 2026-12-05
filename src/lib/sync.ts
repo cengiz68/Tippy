@@ -10,6 +10,7 @@ import { buildState, loadHistory, loadParams } from "./engine";
 import { predict, DEFAULT_PARAMS, type ModelParams } from "@/model/predict";
 import { bestTips, toCalibrationSet, type CalibrationSet } from "@/model/markets";
 import { syncOdds, oddsFor } from "./odds";
+import { syncAgentNotes } from "./agent-notes";
 import type { Absence } from "@/model/types";
 
 export const TZ = "Europe/Zurich";
@@ -245,6 +246,7 @@ export async function runSync(log: (s: string) => void = console.log) {
 
   canonicalizeTeams(log);
   await syncOdds(log, (d) => localDay(0, d));
+  await syncAgentNotes(log);
 
   // predictions for all games that have not started yet
   const state = buildState(loadHistory());
