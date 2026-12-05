@@ -5,7 +5,7 @@ const STOP = new Set([
 
 const TOKEN_SYNONYMS: Record<string, string> = {
   munich: "munchen", muenchen: "munchen", koeln: "koln", cologne: "koln", internazionale: "inter",
-  utd: "united", st: "saint", gladbach: "monchengladbach", moenchengladbach: "monchengladbach",
+  utd: "united", st: "saint", milano: "milan", gladbach: "monchengladbach", moenchengladbach: "monchengladbach",
   wolves: "wolverhampton", spurs: "tottenham", sporting: "sporting", turkiye: "turkey",
 };
 
@@ -27,6 +27,21 @@ const ALIASES: Record<string, string> = {
   "bosnia herzegovina": "bosnia and herzegovina",
   "china pr": "china",
   "cape verde islands": "cape verde",
+  "atletico": "atletico madrid",
+  "athletic bilbao club": "athletic",
+  "betis": "real betis balompie",
+  "real betis": "real betis balompie",
+  "celta vigo": "celta",
+  "rc celta": "celta",
+  "brighton hove albion": "brighton and hove albion",
+  "wolverhampton wanderers": "wolverhampton",
+  "tottenham hotspur": "tottenham",
+  "newcastle": "newcastle united",
+  "west ham": "west ham united",
+  "psv": "psv eindhoven",
+  "borussia monchengladbach": "monchengladbach",
+  "1899 hoffenheim": "hoffenheim",
+  "tsg hoffenheim": "hoffenheim",
 };
 
 export function tokens(name: string): string[] {

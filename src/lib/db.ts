@@ -42,6 +42,10 @@ export function getDb(): Database.Database {
       fixture_id INTEGER PRIMARY KEY, market TEXT NOT NULL, p REAL NOT NULL, score REAL NOT NULL, measured REAL,
       rank INTEGER, current INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS odds (
+      fixture_id INTEGER PRIMARY KEY, h REAL, d REAL, a REAL, over25 REAL, under25 REAL,
+      p_home REAL, p_draw REAL, p_away REAL, p_over25 REAL, books INTEGER, fetched_at TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
   `);
   return db;

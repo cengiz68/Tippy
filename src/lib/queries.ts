@@ -95,7 +95,7 @@ export function allFixtureIds(): number[] {
 
 export interface LearnEntry {
   date: string;
-  kind: "club" | "nat";
+  kind: "club" | "nat" | "markt";
   nTrain: number;
   nValid: number;
   adopted: boolean;

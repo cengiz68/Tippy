@@ -3,6 +3,8 @@ import { backtest, bestTipsFor } from "@/lib/queries";
 import { localDay } from "@/lib/sync";
 import { ConfDot, TeamLogo, dayLabel, shortName, time } from "@/components/ui";
 import { FAMILY_LABEL, FAMILY_OF, hits, marketLabel, type Family } from "@/model/markets";
+import { oddsFor } from "@/lib/odds";
+import { priceFor } from "@/model/odds";
 
 const FAMILY_HINT: Record<Family, string> = {
   ergebnis: "1 von 3 Ausgängen",
@@ -74,6 +76,15 @@ export function BestTipsView({ n }: { n: 3 | 5 }) {
                   {FAMILY_LABEL[FAMILY_OF[t.market]]} = {FAMILY_HINT[FAMILY_OF[t.market]]} · berechnet {pct(t.tip_p)}
                   {t.tip_measured !== null && <> · bei früheren solchen Tipps eingetroffen: {pct(t.tip_measured)}</>}
                 </p>
+                {(() => {
+                  const o = oddsFor(t.id);
+                  const q = o ? priceFor(t.market, o) : null;
+                  return q ? (
+                    <p className="mt-1 text-[11px] text-amber-200/90">
+                      Quote ca. {q.toFixed(2)} → aus 10 Fr. werden {(10 * Number(q.toFixed(2))).toFixed(2)} Fr.
+                    </p>
+                  ) : null;
+                })()}
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <span className="tabular text-2xl font-bold leading-none">{pct(t.tip_score)}</span>

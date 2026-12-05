@@ -34,6 +34,8 @@ export interface FixtureInput {
   hasAbsenceData?: boolean;
   /** average recent player rating of the likely starting XI (API-Football rating scale ~6–8) */
   squadRating?: { home?: number; away?: number };
+  /** fair probabilities from bookmaker odds, if available */
+  market?: { probs: Probs; over25?: number | null; books?: number };
 }
 
 export interface Factor {
@@ -63,6 +65,9 @@ export interface Prediction {
   tip: "1" | "X" | "2";
   /** what the app recommends: a single outcome, or a double chance when nothing is clear */
   pick: { label: "1" | "X" | "2" | "1X" | "X2" | "12"; p: number };
+  /** the app's own probabilities before mixing in the bookmaker odds */
+  modelProbs?: Probs;
+  market?: { probs: Probs; over25?: number | null; books?: number };
   goals: GoalsForecast;
   doubleChance: { tip: "1X" | "X2" | "12"; p: number };
   factors: Factor[];

@@ -1,6 +1,7 @@
 import { expectedScore } from "./elo";
 import { scoreMatrix, summarize } from "./poisson";
 import { confidence } from "./confidence";
+import { blend, blendBinary, scaleToOver25 } from "./odds";
 import type { RatingState } from "./ratings";
 import type { Factor, FixtureInput, MatchRecord, Prediction, Probs, TeamSnapshot } from "./types";
 
@@ -32,6 +33,8 @@ export interface ModelParams {
   goalsScale: number;
   /** minimum favourite probability for "Sicherheit hoch" */
   confHigh: number;
+  /** how much the bookmaker odds count (0 = ignore, 1 = only odds) */
+  marketWeight: number;
 }
 
 export const DEFAULT_PARAMS: ModelParams = {
@@ -53,6 +56,7 @@ export const DEFAULT_PARAMS: ModelParams = {
   restWeight: 0,
   goalsScale: 1,
   confHigh: 0.6,
+  marketWeight: 0.5,
 };
 
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
@@ -211,7 +215,7 @@ export function predictFrom(ctx: MatchContext, fx: FixtureInput, params: ModelPa
 
   const final = probsOf(lh, la, params.rho);
   const raw = { home: final.home, draw: final.draw, away: final.away };
-  const probs = calibrate(raw, params.temperature ?? 1, params.drawShift ?? 0);
+  let probs = calibrate(raw, params.temperature ?? 1, params.drawShift ?? 0);
   if (probs !== raw) {
     factors.push({
       key: "calibration",
@@ -221,6 +225,30 @@ export function predictFrom(ctx: MatchContext, fx: FixtureInput, params: ModelPa
       deltaAway: pct(probs.away - raw.away),
     });
   }
+  // bookmaker odds: they know things the free data does not (injuries, line-ups, insider news)
+  const modelProbs = probs;
+  let goalsSummary = final;
+  const mw = params.marketWeight ?? 0;
+  if (fx.market?.probs && mw > 0) {
+    const mixed = blend(probs, fx.market.probs, mw);
+    const mp = fx.market.probs;
+    factors.push({
+      key: "market",
+      label: "Wettanbieter-Quoten",
+      detail: `Quoten von ${fx.market.books ?? "mehreren"} Anbietern: ${Math.round(mp.home * 100)}/${Math.round(mp.draw * 100)}/${Math.round(mp.away * 100)} % · zählen zu ${Math.round(mw * 100)} %`,
+      deltaHome: pct(mixed.home - probs.home),
+      deltaAway: pct(mixed.away - probs.away),
+    });
+    probs = mixed;
+    if (fx.market.over25 != null) {
+      const target = blendBinary(final.over25, fx.market.over25, mw);
+      const sc = scaleToOver25(lh, la, target, params.rho);
+      lh *= sc;
+      la *= sc;
+      goalsSummary = probsOf(lh, la, params.rho);
+    }
+  }
+
   const tip = probs.home >= probs.draw && probs.home >= probs.away ? "1" : probs.away >= probs.draw ? "2" : "X";
   const dcs = [
     { tip: "1X" as const, p: probs.home + probs.draw },
@@ -237,11 +265,13 @@ export function predictFrom(ctx: MatchContext, fx: FixtureInput, params: ModelPa
   return {
     probs,
     pick,
-    goals: final.goals,
+    goals: goalsSummary.goals,
+    modelProbs,
+    market: fx.market,
     lambdas: { home: lh, away: la },
-    over25: final.over25,
-    btts: final.btts,
-    topScores: final.topScores.slice(0, 3),
+    over25: goalsSummary.over25,
+    btts: goalsSummary.btts,
+    topScores: goalsSummary.topScores.slice(0, 3),
     tip,
     doubleChance: dcs[0],
     factors,

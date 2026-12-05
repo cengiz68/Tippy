@@ -11,6 +11,8 @@ import { contextFor, DEFAULT_PARAMS, type ModelParams } from "../src/model/predi
 import { learn, evaluate, type Sample } from "../src/model/learn";
 import { metrics, baseRates, type Metrics } from "../src/model/backtest";
 import { buildCalibrationSet, marketsFor, measureCombos } from "../src/model/markets";
+import { blend } from "../src/model/odds";
+import { getDb } from "../src/lib/db";
 import { predictFrom } from "../src/model/predict";
 import type { MatchRecord } from "../src/model/types";
 
@@ -124,6 +126,37 @@ report.byComp = byComp;
 const daysMap = new Map<string, typeof allPreds>();
 for (const x of allPreds) daysMap.set(x.date, [...(daysMap.get(x.date) ?? []), x]);
 report.combos = measureCombos([...daysMap.values()], cal);
+// how much should the bookmaker odds count? learned from our own stored tips (model vs. market before kick-off)
+const oddRows = (getDb().prepare(`SELECT f.hg, f.ag, p.data FROM fixtures f JOIN predictions p ON p.fixture_id = f.id
+  WHERE f.status IN ('FT','AET','PEN') AND f.hg IS NOT NULL AND p.created_at < f.kickoff`).all() as { hg: number; ag: number; data: string }[])
+  .map((r) => ({ ...r, p: JSON.parse(r.data) }))
+  .filter((r) => r.p.modelProbs && r.p.market?.probs);
+if (oddRows.length) {
+  const out = (r: (typeof oddRows)[0]) => (r.hg > r.ag ? "home" : r.hg === r.ag ? "draw" : "away") as "home" | "draw" | "away";
+  const ll = (w: number) => oddRows.reduce((a, r) => a - Math.log(Math.max(1e-9, blend(r.p.modelProbs, r.p.market.probs, w)[out(r)])), 0) / oddRows.length;
+  const acc = (w: number) => oddRows.filter((r) => {
+    const b = blend(r.p.modelProbs, r.p.market.probs, w);
+    const pick = (["home", "draw", "away"] as const).reduce((x, y) => (b[y] > b[x] ? y : x));
+    return pick === out(r);
+  }).length / oddRows.length;
+  const clubParams = JSON.parse(fs.readFileSync(FILES.club, "utf8"));
+  const before = clubParams.marketWeight ?? DEFAULT_PARAMS.marketWeight;
+  let best = before;
+  if (oddRows.length >= 80) {
+    for (let w = 0; w <= 1.0001; w += 0.1) if (ll(w) < ll(best) - 1e-4) best = Math.round(w * 10) / 10;
+  }
+  report.marketCompare = { n: oddRows.length, app: acc(0), market: acc(1), mix: acc(best), weight: best };
+  if (best !== before) {
+    for (const f of [FILES.club, FILES.nat]) fs.writeFileSync(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f, "utf8")), marketWeight: best }, null, 2));
+  }
+  log.push({
+    date: report.createdAt, kind: "markt", nTrain: oddRows.length, nValid: oddRows.length, adopted: best !== before,
+    current: { accuracy: acc(before), logLoss: ll(before) }, candidate: { accuracy: acc(best), logLoss: ll(best) },
+    changes: best !== before ? { marketWeight: [before, best] } : {},
+  });
+  console.log(`\nQuoten: ${oddRows.length} Spiele · Treffer App ${pct(acc(0))}, Quoten ${pct(acc(1))}, Mischung ${pct(acc(best))} (Gewicht ${best})${oddRows.length < 80 ? " – noch zu wenige Spiele zum Lernen" : ""}`);
+}
+
 fs.writeFileSync(path.join(DATA, "backtest.json"), JSON.stringify(report, null, 2));
 
 console.log("\nPro Wettbewerb (Favorit ≥ 60 % / doppelte Chance ≥ 85 %):");

@@ -48,7 +48,7 @@ function Learning() {
           {log.map((e, i) => (
             <li key={i} className="flex items-center justify-between gap-3 py-2">
               <span className="text-mute">
-                <span className="tabular">{d(e.date)}</span> · {e.kind === "club" ? "Vereine" : "Länderspiele"}
+                <span className="tabular">{d(e.date)}</span> · {e.kind === "club" ? "Vereine" : e.kind === "nat" ? "Länderspiele" : "Gewicht der Quoten"}
               </span>
               <span className="tabular">
                 {f(e.current.accuracy)} → {f(e.candidate.accuracy)}{" "}
@@ -184,6 +184,18 @@ export default function Bilanz() {
       <BestRecord />
       {live.length > 0 && <Analysis games={live} />}
       {live.length > 0 && <Panel title="Letzte Spiele">{live.slice(0, 15).map((x) => <MatchRow key={x.id} f={x} showDate />)}</Panel>}
+      {bt?.marketCompare?.n >= 10 && (
+        <section className="rounded-2xl bg-panel p-5">
+          <h2 className="font-semibold">App gegen Wettanbieter</h2>
+          <p className="mb-3 mt-1 text-xs text-mute">{bt.marketCompare.n} Spiele mit Quoten vor Anpfiff · Einzeltipp 1/X/2 richtig</p>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            {[["Nur App", bt.marketCompare.app], ["Nur Quoten", bt.marketCompare.market], ["Mischung", bt.marketCompare.mix]].map(([l, v]) => (
+              <div key={l as string} className="rounded-xl bg-panel2 p-3"><p className="tabular text-xl font-bold">{f(v as number)}</p><p className="text-[11px] text-mute">{l as string}</p></div>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-mute">Die Quoten zählen aktuell zu {Math.round(bt.marketCompare.weight * 100)} % – das Gewicht lernt die App wöchentlich.</p>
+        </section>
+      )}
       {bt?.byComp && <Leagues byComp={bt.byComp} />}
       <Learning />
       {bt && <Stats title="Test an Vereinsspielen (letzte 6 Monate)" r={bt.club} />}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { absencesFor, allFixtureIds, backtest, fixture, fixtureKeys, scorersFor, teamGoalsThisSeason, teamLabel } from "@/lib/queries";
 import { explainMiss } from "@/model/review";
 import { COMP_BY_ID } from "@/lib/competitions";
+import { oddsFor } from "@/lib/odds";
 import { ConfDot, TeamLogo, pct, tipLabel } from "@/components/ui";
 import type { FormEntry } from "@/model/types";
 
@@ -34,6 +35,8 @@ function Box({ label, value }: { label: string; value: string }) {
   );
 }
 
+const shortLabel = (n: string) => n.replace(/\b(FC|CF|AC|AS|SC|SV|AFC)\b/g, "").trim();
+
 export default async function Spiel({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const f = fixture(Number(id));
@@ -53,6 +56,18 @@ export default async function Spiel({ params }: { params: Promise<{ id: string }
       }))
     : [];
   const goalLabels = ["0", "1", "2", "3", "4", "5+"];
+  const odds = oddsFor(f.id);
+  const own = p?.modelProbs ?? p?.probs;
+  let oddsNote: string | null = null;
+  if (odds && own) {
+    const diffs = [
+      [own.home - odds.p_home, shortLabel(f.home_name)],
+      [own.away - odds.p_away, shortLabel(f.away_name)],
+      [own.draw - odds.p_draw, "ein Unentschieden"],
+    ] as [number, string][];
+    const [dmax, who] = diffs.reduce((a, b) => (Math.abs(b[0]) > Math.abs(a[0]) ? b : a));
+    if (Math.abs(dmax) >= 0.08) oddsNote = `Die App sieht ${who} um ${Math.round(Math.abs(dmax) * 100)} Punkte ${dmax > 0 ? "stärker" : "schwächer"} als die Wettanbieter.`;
+  }
   const compCode = f.kind === "nat" ? "nat" : COMP_BY_ID.get(f.league_id)?.short;
   const compStats = compCode ? backtest()?.byComp?.[compCode] : null;
   const hardLeague = compStats && compStats.favourite.n >= 30 && compStats.favourite.hit / compStats.favourite.n < 0.65;
@@ -109,6 +124,21 @@ export default async function Spiel({ params }: { params: Promise<{ id: string }
                 </div>
               ))}
             </div>
+
+            {odds && (
+              <div className="mt-2 rounded-xl bg-panel2 p-3 text-sm">
+                <p className="text-xs text-mute">Quoten der Wettanbieter (Mittel von {odds.books} Anbietern)</p>
+                <div className="mt-1 grid grid-cols-3 text-center tabular">
+                  {[["1", odds.h, odds.p_home], ["X", odds.d, odds.p_draw], ["2", odds.a, odds.p_away]].map(([k, q, pp]) => (
+                    <div key={k as string}><b>{(q as number).toFixed(2)}</b> <span className="text-xs text-mute">({pct(pp as number)})</span></div>
+                  ))}
+                </div>
+                {odds.over25 && odds.under25 && (
+                  <p className="mt-1 text-center text-xs text-mute tabular">Über 2.5: {odds.over25.toFixed(2)} · Unter 2.5: {odds.under25.toFixed(2)}</p>
+                )}
+                {oddsNote && <p className="mt-2 text-xs text-amber-200">{oddsNote}</p>}
+              </div>
+            )}
 
             <div className="mt-2 grid grid-cols-2 gap-2">
               <Box label="Doppelte Chance" value={`${p.doubleChance.tip} · ${pct(p.doubleChance.p)}`} />

@@ -47,3 +47,20 @@ describe("shortName", () => {
     expect(shortName("Germany")).toBe("Germany");
   });
 });
+
+describe("odds-api spellings", () => {
+  const m = new TeamMatcher(["FC Internazionale Milano", "AC Milan", "Club Atlético de Madrid", "Real Madrid CF", "TSG 1899 Hoffenheim", "Borussia Mönchengladbach", "Wolverhampton Wanderers FC", "Tottenham Hotspur FC", "Brighton & Hove Albion FC", "Newcastle United FC", "West Ham United FC", "Manchester United FC"]);
+  it("maps common bookmaker names", () => {
+    expect(m.find("Inter Milan")).toBe("FC Internazionale Milano");
+    expect(m.find("AC Milan")).toBe("AC Milan");
+    expect(m.find("Atletico Madrid")).toBe("Club Atlético de Madrid");
+    expect(m.find("Real Madrid")).toBe("Real Madrid CF");
+    expect(m.find("TSG Hoffenheim")).toBe("TSG 1899 Hoffenheim");
+    expect(m.find("Borussia Monchengladbach")).toBe("Borussia Mönchengladbach");
+    expect(m.find("Wolverhampton Wanderers")).toBe("Wolverhampton Wanderers FC");
+    expect(m.find("Tottenham Hotspur")).toBe("Tottenham Hotspur FC");
+    expect(m.find("Brighton and Hove Albion")).toBe("Brighton & Hove Albion FC");
+    expect(m.find("Newcastle United")).toBe("Newcastle United FC");
+    expect(m.find("Manchester United")).toBe("Manchester United FC");
+  });
+});

@@ -9,6 +9,7 @@ import { TeamMatcher } from "./teammatch";
 import { buildState, loadHistory, loadParams } from "./engine";
 import { predict, DEFAULT_PARAMS, type ModelParams } from "@/model/predict";
 import { bestTips, toCalibrationSet, type CalibrationSet } from "@/model/markets";
+import { syncOdds, oddsFor } from "./odds";
 import type { Absence } from "@/model/types";
 
 export const TZ = "Europe/Zurich";
@@ -50,6 +51,11 @@ async function squadInfo(teamId: number, season: number) {
   const top = players.filter((p) => p.rating).sort((a, b) => b.min - a.min).slice(0, 11);
   const rating = top.length >= 7 ? top.reduce((s, p) => s + p.rating, 0) / top.length : undefined;
   return { byId, rating };
+}
+
+function marketFor(fixtureId: number) {
+  const o = oddsFor(fixtureId);
+  return o ? { probs: { home: o.p_home, draw: o.p_draw, away: o.p_away }, over25: o.p_over25, books: o.books } : undefined;
 }
 
 export async function runSync(log: (s: string) => void = console.log) {
@@ -238,6 +244,7 @@ export async function runSync(log: (s: string) => void = console.log) {
   })();
 
   canonicalizeTeams(log);
+  await syncOdds(log, (d) => localDay(0, d));
 
   // predictions for all games that have not started yet
   const state = buildState(loadHistory());
@@ -256,6 +263,7 @@ export async function runSync(log: (s: string) => void = console.log) {
         {
           date: f.day, home: f.home_key, away: f.away_key, neutral: !!f.neutral,
           absences: absences.get(f.id), hasAbsenceData: hasAbs, squadRating: squadRatings.get(f.id),
+          market: marketFor(f.id),
         },
         f.kind === "nat" ? natP : clubP,
       );

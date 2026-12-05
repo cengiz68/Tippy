@@ -19,6 +19,7 @@ Der Workflow `.github/workflows/update.yml` läuft **alle 3 Stunden**. Er holt n
 Schlüssel als Repository-Secrets hinterlegen (Settings → Secrets and variables → Actions):
 - `FOOTBALL_DATA_KEY` – football-data.org (gratis): Top 5 Ligen, Champions League, WM/EM, aktuelle Resultate
 - `API_FOOTBALL_KEY` – optional, API-Football: Europa League, Nations League, Verletzte
+- `ODDS_API_KEY` – optional, the-odds-api.com (gratis, 500 Credits/Monat): Quoten der Wettanbieter, einmal täglich
 Ohne Schlüssel läuft die Seite mit openfootball-Ersatzdaten.
 
 ## Konfiguration (Umgebungsvariablen)

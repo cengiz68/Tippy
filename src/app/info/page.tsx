@@ -24,6 +24,9 @@ export default function Info() {
       <Item t="Tipp-Empfehlung">
         <p>Ist ein Ausgang klar (ab 45 %), empfiehlt Tippwert diesen. Ist das Spiel offen, empfiehlt es die doppelte Chance (z. B. 1X = Heimsieg oder Unentschieden). Liegt Unentschieden fast gleichauf vorne, wird X empfohlen.</p>
       </Item>
+      <Item t="Quoten der Wettanbieter">
+        <p>Sind Quoten vorhanden (einmal täglich von the-odds-api.com), mischt Tippwert sie mit der eigenen Rechnung. Die Quoten enthalten Wissen, das die Gratis-Daten nicht haben – etwa Verletzte und Aufstellungen. Wie stark sie zählen, lernt die App wöchentlich an den eigenen Tipps. Auf der Spielseite siehst du die Quoten und ob die App anders denkt als die Wettanbieter.</p>
+      </Item>
       <Item t="So tippst du am sichersten">
         <p>Aus tausenden vergangenen Spielen: Am sichersten ist „Favorit verliert nicht“ (doppelte Chance), wenn die App mindestens 90 % sagt – das stimmte in über 90 % der Fälle. Kombiniere höchstens 2 Tipps: 2er-Kombis waren meist richtig, 5er-Kombis gingen mehr als die Hälfte der Zeit daneben. Siegtipps in der Premier League sind am unberechenbarsten, Champions League, LaLiga und Serie A am besten vorhersagbar (siehe „Bilanz“). Wichtig: Sichere Tipps haben bei Wettanbietern sehr kleine Quoten – ein Fehltipp frisst den Gewinn vieler richtiger.</p>
       </Item>
