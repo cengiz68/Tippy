@@ -2,7 +2,7 @@ name: Tipps aktualisieren
 
 on:
   schedule:
-    - cron: "7 */3 * * *" # alle 3 Stunden
+    - cron: "7 */2 * * *" # alle 2 Stunden
     - cron: "17 22 * * *" # zusätzlich nach den späten Abendspielen (23:17 Winterzeit), damit die Resultate noch am selben Abend stehen
   workflow_dispatch:
   push:
