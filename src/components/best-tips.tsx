@@ -171,7 +171,7 @@ export function BestTipsView({ mode }: { mode: BestMode }) {
 
       <p className="text-xs text-mute">
         Die Prozente sind ehrlich geprüft: Jede Woche misst die App, wie oft solche Tipps bei vergangenen Spielen wirklich eingetroffen sind, und
-        korrigiert die Modell-Prozente damit. Die Liste wird alle 3 Stunden neu berechnet; sobald ein Spiel läuft, bleibt sein Tipp stehen.
+        korrigiert die Modell-Prozente damit. Die Liste wird alle 2 Stunden neu berechnet; sobald ein Spiel läuft, bleibt sein Tipp stehen.
       </p>
     </div>
   );

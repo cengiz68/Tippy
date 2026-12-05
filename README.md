@@ -15,7 +15,7 @@ npm run build     # statische Seite in out/
 
 ## Online (GitHub Pages)
 
-Der Workflow `.github/workflows/update.yml` läuft **alle 3 Stunden**. Er holt neue Daten, rechnet die Prognosen neu und veröffentlicht die Seite auf GitHub Pages.
+Der Workflow `.github/workflows/update.yml` läuft **alle 2 Stunden**. Er holt neue Daten, rechnet die Prognosen neu und veröffentlicht die Seite auf GitHub Pages.
 Schlüssel als Repository-Secrets hinterlegen (Settings → Secrets and variables → Actions):
 - `FOOTBALL_DATA_KEY` – football-data.org (gratis): Top 5 Ligen, Champions League, WM/EM, aktuelle Resultate
 - `API_FOOTBALL_KEY` – optional, API-Football: Europa League, Nations League, Verletzte
