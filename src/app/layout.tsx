@@ -13,6 +13,7 @@ export const viewport: Viewport = { themeColor: "#0b1117", width: "device-width"
 const NAV = [
   { href: "/", label: "Spiele" },
   { href: "/beste-tipps", label: "Beste Tipps" },
+  { href: "/rueckblick", label: "Rückblick" },
   { href: "/bilanz", label: "Bilanz" },
 ];
 
