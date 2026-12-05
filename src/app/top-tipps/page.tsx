@@ -3,7 +3,7 @@ export default function TopTipps() {
   return (
     <>
       <meta httpEquiv="refresh" content={`0; url=${base}/beste-tipps/`} />
-      <p className="text-mute">Weiter zu <a className="underline" href={`${base}/beste-tipps/`}>Beste 5 Tipps</a> …</p>
+      <p className="text-mute">Weiter zu <a className="underline" href={`${base}/beste-tipps/`}>Beste Tipps</a> …</p>
     </>
   );
 }

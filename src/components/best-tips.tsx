@@ -6,6 +6,7 @@ import { FAMILY_LABEL, FAMILY_OF, hits, marketLabel, type Family } from "@/model
 import { oddsFor } from "@/lib/odds";
 import { priceFor } from "@/model/odds";
 import { AgentNote } from "@/components/agent-note";
+import { agentNoteFor } from "@/lib/agent-notes";
 
 const FAMILY_HINT: Record<Family, string> = {
   ergebnis: "1 von 3 Ausgängen",
@@ -16,13 +17,26 @@ const FAMILY_HINT: Record<Family, string> = {
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-export function BestTipsView({ n }: { n: 3 | 5 }) {
+export type BestMode = 5 | 7 | "ok";
+
+const TABS: { mode: BestMode; label: string; href: string }[] = [
+  { mode: 5, label: "Top 5", href: "/beste-tipps/" },
+  { mode: 7, label: "Top 7", href: "/beste-tipps/top7/" },
+  { mode: "ok", label: "Nur ✅", href: "/beste-tipps/bestaetigt/" },
+];
+
+export function BestTipsView({ mode }: { mode: BestMode }) {
   const today = localDay(0), tomorrow = localDay(1);
   const all = bestTipsFor([today, tomorrow]);
-  const open = all.filter((t) => t.status === "NS" || t.status === "TBD").slice(0, n);
+  const top7 = all.filter((t) => t.status === "NS" || t.status === "TBD").slice(0, 7);
+  const verdicts = top7.map((t) => agentNoteFor(t.id)?.verdict);
+  const rated = verdicts.filter(Boolean).length;
+  const count = (v: string) => verdicts.filter((x) => x === v).length;
+  const open = mode === "ok" ? top7.filter((_, i) => verdicts[i] === "ok") : top7.slice(0, mode);
   const done = all.filter((t) => !(t.status === "NS" || t.status === "TBD"));
   const combo = open.reduce((a, t) => a * t.tip_score, 1);
-  const pair = open.slice(0, 2);
+  // with agent ratings the 2er-Kombi only uses confirmed tips
+  const pair = rated ? top7.filter((_, i) => verdicts[i] === "ok").slice(0, 2) : open.slice(0, 2);
   const pairP = pair.reduce((a, t) => a * t.tip_score, 1);
   const combos = backtest()?.combos as Record<string, { n: number; hit: number }> | undefined;
   const rate = (k: number) => (combos?.[k]?.n ? Math.round((combos[k].hit / combos[k].n) * 100) : null);
@@ -48,14 +62,25 @@ export function BestTipsView({ n }: { n: 3 | 5 }) {
         </ul>
       </details>
 
-      <div className="flex gap-2">
-        {([3, 5] as const).map((k) => (
-          <Link key={k} href={k === 3 ? "/beste-tipps/" : "/beste-tipps/top5/"}
-            className={`rounded-full px-5 py-1.5 text-sm font-semibold ${k === n ? "bg-ink text-bg" : "bg-panel text-mute hover:text-ink"}`}>
-            Top {k}
+      <div className="flex flex-wrap gap-2">
+        {TABS.map((t) => (
+          <Link key={t.label} href={t.href}
+            className={`rounded-full px-5 py-1.5 text-sm font-semibold ${t.mode === mode ? "bg-ink text-bg" : "bg-panel text-mute hover:text-ink"}`}>
+            {t.label}
           </Link>
         ))}
       </div>
+
+      {rated > 0 && (
+        <p className="text-xs text-mute">
+          Agenten-Prüfung der Top 7: <b className="text-emerald-300">{count("ok")} ✅</b> · <b className="text-amber-200">{count("warn")} ⚠️</b> ·{" "}
+          <b className="text-rose-300">{count("no")} ❌</b>{count("unknown") > 0 && <> · {count("unknown")} ❔</>}
+          {rated < top7.length && <> · {top7.length - rated} noch ungeprüft</>}
+        </p>
+      )}
+      {mode === "ok" && rated === 0 && (
+        <p className="rounded-2xl bg-panel p-4 text-sm text-mute">Die Agenten haben die aktuellen Tipps noch nicht geprüft.</p>
+      )}
 
       {open.length === 0 && <p className="rounded-2xl bg-panel p-8 text-center text-mute">Heute und morgen gibt es keine passenden Spiele mehr.</p>}
 
@@ -101,9 +126,9 @@ export function BestTipsView({ n }: { n: 3 | 5 }) {
 
       {pair.length === 2 && (
         <section className="rounded-2xl bg-emerald-500/10 p-4 ring-1 ring-emerald-500/30">
-          <h2 className="font-semibold">Sicherste 2er-Kombi</h2>
+          <h2 className="font-semibold">Sicherste 2er-Kombi{rated > 0 && " (✅ bestätigt)"}</h2>
           <p className="mt-1 text-sm">
-            Tipp 1 + Tipp 2 zusammen: <b className="tabular">{pct(pairP)}</b> Chance, dass beide stimmen.
+            {pair.map((t) => shortName(t.home_name)).join(" + ")}: <b className="tabular">{pct(pairP)}</b> Chance, dass beide Tipps stimmen.
           </p>
           {rate(2) !== null && (
             <p className="mt-1 text-xs text-mute">

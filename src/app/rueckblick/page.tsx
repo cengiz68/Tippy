@@ -3,6 +3,9 @@ import { bestTipsRecord, liveRecord } from "@/lib/queries";
 import { explainMiss } from "@/model/review";
 import { hits, marketLabel } from "@/model/markets";
 import { dayLabel, shortName } from "@/components/ui";
+import { agentNoteFor } from "@/lib/agent-notes";
+
+const AGENT_ICON = { ok: "✅", warn: "⚠️", no: "❌", unknown: "❔" } as const;
 
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "–");
 
@@ -62,7 +65,11 @@ export default function Rueckblick() {
                       <p className="mt-0.5 text-xs text-mute">{r.reasons[0]}</p>
                       {bt && (
                         <p className={`mt-0.5 text-xs ${btOk ? "text-emerald-400" : "text-rose-400"}`}>
-                          ★ Beste Tipps: {marketLabel(bt.market, shortName(g.home_name), shortName(g.away_name))} {btOk ? "✓" : "✗"}
+                          ★ Beste Tipps (Rang {bt.tip_rank}): {marketLabel(bt.market, shortName(g.home_name), shortName(g.away_name))} {btOk ? "✓" : "✗"}
+                          {(() => {
+                            const v = agentNoteFor(g.id)?.verdict;
+                            return v ? <span className="text-mute"> · Agent {AGENT_ICON[v]}</span> : null;
+                          })()}
                         </p>
                       )}
                     </Link>

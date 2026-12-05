@@ -273,7 +273,7 @@ export async function runSync(log: (s: string) => void = console.log) {
       n++;
     }
   })();
-  // "Beste 5": safest mixed tips for today and tomorrow. Tips of games that already started stay frozen.
+  // "Beste Tipps": the 7 safest mixed tips for today and tomorrow. Tips of games that already started stay frozen.
   let cal: CalibrationSet | null = null;
   try {
     cal = toCalibrationSet(JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", "market-calibration.json"), "utf8")));
@@ -281,7 +281,7 @@ export async function runSync(log: (s: string) => void = console.log) {
   const soon = (db.prepare(`SELECT f.id, f.league_id, f.kind, p.data FROM fixtures f JOIN predictions p ON p.fixture_id = f.id
     WHERE f.status IN ('NS','TBD') AND f.day IN (?, ?) AND f.kickoff > ?`).all(localDay(0), localDay(1), now) as { id: number; league_id: number; kind: string; data: string }[])
     .map((r) => ({ id: r.id, pred: JSON.parse(r.data), comp: r.kind === "nat" ? "nat" : COMP_BY_ID.get(r.league_id)?.short }));
-  const best = bestTips(soon, cal, 5, 2);
+  const best = bestTips(soon, cal, 7, 3);
   db.transaction(() => {
     db.prepare("UPDATE best_tips SET current = 0 WHERE fixture_id IN (SELECT id FROM fixtures WHERE status IN ('NS','TBD') AND kickoff > ?)").run(now);
     const ins = db.prepare(`INSERT INTO best_tips(fixture_id, market, p, score, measured, rank, current, updated_at) VALUES(?,?,?,?,?,?,1,?)
@@ -289,7 +289,7 @@ export async function runSync(log: (s: string) => void = console.log) {
       rank=excluded.rank, current=1, updated_at=excluded.updated_at`);
     best.forEach((t, i) => ins.run(t.fixtureId, t.key, t.p, t.score, t.measured, i + 1, now));
   })();
-  log(`Beste 5: ${best.map((t) => t.key).join(", ")}`);
+  log(`Beste Tipps (Top 7): ${best.map((t) => t.key).join(", ")}`);
 
   setMeta("last_sync", now);
   const clubUntil = db.prepare("SELECT MAX(date) d FROM history WHERE home NOT LIKE 'nat:%'").get() as { d: string };

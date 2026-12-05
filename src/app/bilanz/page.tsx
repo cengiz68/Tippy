@@ -1,5 +1,6 @@
 import { backtest, bestTipsRecord, learnLog, liveRecord } from "@/lib/queries";
 import { FAMILY_LABEL, FAMILY_OF, hits } from "@/model/markets";
+import { agentNoteFor } from "@/lib/agent-notes";
 import { MatchRow, Panel } from "@/components/ui";
 import { explainMiss } from "@/model/review";
 import type { FixtureRow } from "@/lib/queries";
@@ -122,11 +123,25 @@ function BestRecord() {
   const n = rows.length, ok = rows.filter((x) => x.ok).length;
   const expected = rows.reduce((a, x) => a + x.t.tip_score, 0);
   const fams = [...new Set(rows.map((x) => FAMILY_OF[x.t.market]))];
+  const share = (sel: typeof rows) => (sel.length ? `${sel.filter((x) => x.ok).length}/${sel.length} (${f(sel.filter((x) => x.ok).length / sel.length)})` : "–");
+  const withAgent = rows.map((x) => ({ ...x, v: agentNoteFor(x.t.id)?.verdict }));
+  const groups: [string, typeof rows][] = [
+    ["Rang 1–5", rows.filter((x) => (x.t.tip_rank ?? 1) <= 5)],
+    ["Rang 6–7", rows.filter((x) => (x.t.tip_rank ?? 1) > 5)],
+    ["Agent ✅ bestätigt", withAgent.filter((x) => x.v === "ok")],
+    ["Agent ⚠️ / ❌", withAgent.filter((x) => x.v === "warn" || x.v === "no")],
+  ];
   return (
     <section className="rounded-2xl bg-panel p-5">
-      <h2 className="font-semibold">Beste 5 – Bilanz</h2>
+      <h2 className="font-semibold">Beste Tipps – Bilanz</h2>
       <p className="mt-1 text-sm"><b className="tabular text-xl">{ok} von {n}</b> richtig ({f(ok / n)}) · erwartet waren {expected.toFixed(1)}</p>
       <ul className="mt-3 space-y-1 text-sm">
+        {groups.filter(([, sel]) => sel.length).map(([label, sel]) => (
+          <li key={label} className="flex justify-between gap-3"><span className="text-mute">{label}</span><span className="tabular">{share(sel)}</span></li>
+        ))}
+      </ul>
+      <h3 className="mb-1 mt-3 text-xs font-semibold text-mute">Nach Tipp-Art</h3>
+      <ul className="space-y-1 text-sm">
         {fams.map((fam) => {
           const sel = rows.filter((x) => FAMILY_OF[x.t.market] === fam);
           return <li key={fam} className="flex justify-between gap-3"><span className="text-mute">{FAMILY_LABEL[fam]}</span><span className="tabular">{sel.filter((x) => x.ok).length}/{sel.length}</span></li>;

@@ -84,3 +84,15 @@ describe("calibration per competition", () => {
     expect(res[2].expected).toBeGreaterThan(0);
   });
 });
+
+describe("top 7", () => {
+  it("returns 7 tips, one per match, at most three of a kind", () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ id: 100 + i, pred: preds[i % preds.length].pred }));
+    const tips = bestTips(many, null, 7, 3);
+    expect(tips.length).toBe(7);
+    expect(new Set(tips.map((t) => t.fixtureId)).size).toBe(7);
+    const fam = new Map<string, number>();
+    for (const t of tips) fam.set(FAMILY_OF[t.key], (fam.get(FAMILY_OF[t.key]) ?? 0) + 1);
+    for (const v of fam.values()) expect(v).toBeLessThanOrEqual(3);
+  });
+});

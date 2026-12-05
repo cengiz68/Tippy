@@ -1,5 +1,5 @@
 import { BestTipsView } from "@/components/best-tips";
 
-export default function Top3() {
-  return <BestTipsView n={3} />;
+export default function Top5() {
+  return <BestTipsView mode={5} />;
 }

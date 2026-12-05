@@ -35,9 +35,9 @@ Ohne Schlüssel läuft die Seite mit openfootball-Ersatzdaten.
 **Gratis-Plan:** Er liefert nur die Spiele von gestern, heute und morgen. Verletzte, Spielerform und die Rückfüllung ganzer Saisons gibt es erst ab dem Pro-Plan. Der Code nutzt diese Daten automatisch, sobald der Plan sie freigibt.
 Ist API-Football nicht erreichbar, nimmt die App den Ligaspielplan von openfootball als Ersatz.
 
-## Seite „Beste 5“
+## Seite „Beste Tipps“ (Top 5 / Top 7)
 
-Die 5 sichersten Tipps für heute und morgen, gemischt aus allen Tipp-Arten (Sieg/Remis, doppelte Chance, Über/Unter, beide treffen). Es gibt höchstens einen Tipp pro Spiel und höchstens zwei derselben Art. Die Prozente werden mit der wöchentlich gemessenen Trefferquote (`data/market-calibration.json`) korrigiert.
+Die 7 sichersten Tipps für heute und morgen (Ansicht Top 5, Top 7 oder nur von den Agenten ✅ bestätigte), gemischt aus allen Tipp-Arten (Sieg/Remis, doppelte Chance, Über/Unter, beide treffen). Es gibt höchstens einen Tipp pro Spiel und höchstens drei derselben Art. Die Prozente werden mit der wöchentlich gemessenen Trefferquote (`data/market-calibration.json`) korrigiert.
 
 ## Modell
 
