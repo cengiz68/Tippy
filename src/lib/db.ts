@@ -46,6 +46,9 @@ export function getDb(): Database.Database {
       fixture_id INTEGER PRIMARY KEY, h REAL, d REAL, a REAL, over25 REAL, under25 REAL,
       p_home REAL, p_draw REAL, p_away REAL, p_over25 REAL, books INTEGER, fetched_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS agent_notes (
+      fixture_id INTEGER PRIMARY KEY, verdict TEXT NOT NULL, source TEXT NOT NULL, market TEXT, tip TEXT, reason TEXT, created_at TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
   `);
   return db;
