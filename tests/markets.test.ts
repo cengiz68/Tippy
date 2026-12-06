@@ -96,3 +96,10 @@ describe("top 7", () => {
     for (const v of fam.values()) expect(v).toBeLessThanOrEqual(3);
   });
 });
+
+describe("goal tips only on the 2.5 line", () => {
+  it("never picks over 1.5 or under 3.5", () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ id: 200 + i, pred: preds[i % preds.length].pred }));
+    for (const t of bestTips(many, null, 7, 3)) expect(["O15", "U35"]).not.toContain(t.key);
+  });
+});

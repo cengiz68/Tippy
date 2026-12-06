@@ -11,7 +11,7 @@ import { agentNoteFor } from "@/lib/agent-notes";
 const FAMILY_HINT: Record<Family, string> = {
   ergebnis: "1 von 3 Ausgängen",
   doppelt: "2 von 3 Ausgängen",
-  tore: "Tore beider Teams zusammen",
+  tore: "über oder unter 2.5 Tore (beide Teams zusammen)",
   beide: "jedes Team mind. 1 Tor",
 };
 

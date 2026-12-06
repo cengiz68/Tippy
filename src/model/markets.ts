@@ -159,11 +159,14 @@ export function bestTips(
   cal: CalibrationSet | MarketCalibration | null,
   n = 5,
   perFamily = 2,
+  /** goal tips only on the 2.5 line: "over 1.5" and "under 3.5" are not offered as best tips */
+  exclude: MarketKey[] = ["O15", "U35"],
 ): TipCandidate[] {
   const all: TipCandidate[] = [];
   for (const f of fixtures) {
     if (f.pred.teams.home.matches < 10 || f.pred.teams.away.matches < 10) continue;
     for (const m of marketsFor(f.pred)) {
+      if (exclude.includes(m.key)) continue;
       const c = calibratedFor(m.key, m.p, toCalibrationSet(cal), f.comp);
       all.push({ fixtureId: f.id, key: m.key, p: m.p, score: c.p, measured: c.measured });
     }
