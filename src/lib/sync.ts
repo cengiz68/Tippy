@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getDb, getMeta, setMeta } from "./db";
-import { apiGet, PlanError, requestsToday } from "./api-football";
+import { AccessError, apiGet, PlanError, requestsToday } from "./api-football";
 import { enabledCompetitions, COMP_BY_ID, COMP_BY_FD, FINISHED, NOT_STARTED } from "./competitions";
 import { fdGet, fdRound, fdStatus, FD_ID_OFFSET, type FdMatch } from "./football-data";
 import { importClubHistory, importNationalHistory, scheduledFromOpenfootball, fallbackId, canonicalizeTeams } from "./history";
@@ -159,14 +159,25 @@ export async function runSync(log: (s: string) => void = console.log) {
   const days = fdOk ? Array.from({ length: 9 }, (_, i) => localDay(i - 1)) : [localDay(-1), localDay(0), localDay(1)];
   const apiDays = [localDay(-1), localDay(0), localDay(1)];
   const fixturesByDay = new Map<string, any[]>();
-  for (const [i, day] of apiDays.entries()) {
-    try {
-      const all = await apiGet<any>("fixtures", { date: day, timezone: TZ }, i === 0 ? 6 * 3600 : 900);
-      const mine = all.filter((f) => apiCompIds.has(f.league.id));
-      fixturesByDay.set(day, mine);
-      log(`${day}: ${mine.length} Spiele in den gewählten Wettbewerben`);
-    } catch (e) {
-      log(`${day}: ${(e as Error).message}`);
+  // a blocked account (e.g. suspended) answers every call with the same error: pause API-Football for a day
+  const apiBlockedUntil = getMeta("api_football_blocked_until");
+  if (apiBlockedUntil && apiBlockedUntil >= localDay(0)) {
+    log(`API-Football: Konto gesperrt – Abfragen pausiert bis ${apiBlockedUntil}.`);
+  } else {
+    for (const [i, day] of apiDays.entries()) {
+      try {
+        const all = await apiGet<any>("fixtures", { date: day, timezone: TZ }, i === 0 ? 6 * 3600 : 900);
+        const mine = all.filter((f) => apiCompIds.has(f.league.id));
+        fixturesByDay.set(day, mine);
+        log(`${day}: ${mine.length} Spiele in den gewählten Wettbewerben`);
+      } catch (e) {
+        if (e instanceof AccessError) {
+          setMeta("api_football_blocked_until", localDay(0));
+          log(`API-Football: Konto gesperrt (${e.message}) – keine weiteren Abfragen bis morgen.`);
+          break;
+        }
+        log(`${day}: ${(e as Error).message}`);
+      }
     }
   }
 
