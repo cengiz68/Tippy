@@ -73,10 +73,18 @@ export async function runSync(log: (s: string) => void = console.log) {
   const keyFor = (name: string, kind: "club" | "nat") =>
     kind === "nat" ? `nat:${natMatcher.find(name) ?? name}` : clubMatcher.find(name) ?? name;
 
+  const fin = [...FINISHED].map((s) => `'${s}'`).join(",");
+  const KEEP = `fixtures.status IN (${fin}) AND fixtures.hg IS NOT NULL AND (excluded.status NOT IN (${fin}) OR excluded.hg IS NULL)`;
   const upsert = db.prepare(`INSERT INTO fixtures(id, kickoff, day, league_id, league_name, league_logo, round, home_name, away_name, home_logo, away_logo,
       home_id, away_id, home_key, away_key, status, hg, ag, venue, neutral, kind, updated_at)
     VALUES(@id,@kickoff,@day,@league_id,@league_name,@league_logo,@round,@home_name,@away_name,@home_logo,@away_logo,@home_id,@away_id,@home_key,@away_key,@status,@hg,@ag,@venue,@neutral,@kind,@updated_at)
-    ON CONFLICT(id) DO UPDATE SET kickoff=excluded.kickoff, day=excluded.day, status=excluded.status, hg=excluded.hg, ag=excluded.ag,
+    ON CONFLICT(id) DO UPDATE SET
+      -- a finished game keeps its result: the API sometimes returns an outdated copy ("TIMED", no score) for hours
+      kickoff=CASE WHEN ${KEEP} THEN fixtures.kickoff ELSE excluded.kickoff END,
+      day=CASE WHEN ${KEEP} THEN fixtures.day ELSE excluded.day END,
+      status=CASE WHEN ${KEEP} THEN fixtures.status ELSE excluded.status END,
+      hg=CASE WHEN ${KEEP} THEN fixtures.hg ELSE excluded.hg END,
+      ag=CASE WHEN ${KEEP} THEN fixtures.ag ELSE excluded.ag END,
       home_key=excluded.home_key, away_key=excluded.away_key, updated_at=excluded.updated_at`);
   const addHistory = db.prepare("INSERT OR IGNORE INTO history(id, date, comp, home, away, hg, ag, neutral, source) VALUES(?,?,?,?,?,?,?,?,'api')");
 
