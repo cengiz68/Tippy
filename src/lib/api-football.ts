@@ -4,6 +4,18 @@ const BASE = "https://v3.football.api-sports.io";
 
 export class PlanError extends Error {}
 
+/** the API-Football account itself is blocked (e.g. suspended): every further call fails the same way */
+export class AccessError extends Error {}
+
+/** turns the `errors` field of an API-Football answer into the matching error (or null if there is none) */
+export function apiError(endpoint: string, json: any): Error | null {
+  const errors = json?.errors && !Array.isArray(json.errors) ? json.errors : {};
+  if (errors.plan) return new PlanError(String(errors.plan));
+  if (errors.access) return new AccessError(String(errors.access));
+  if (Object.keys(errors).length) return new Error(`API-Football ${endpoint}: ${JSON.stringify(errors)}`);
+  return null;
+}
+
 function today() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -31,9 +43,8 @@ export async function apiGet<T = any>(endpoint: string, params: Record<string, s
   db.prepare("INSERT INTO api_log(day, count) VALUES(?, 1) ON CONFLICT(day) DO UPDATE SET count = count + 1").run(today());
   if (!res.ok) throw new Error(`API-Football ${endpoint}: HTTP ${res.status}`);
   const json = await res.json();
-  const errors = json.errors && !Array.isArray(json.errors) ? json.errors : {};
-  if (errors.plan) throw new PlanError(String(errors.plan));
-  if (Object.keys(errors).length) throw new Error(`API-Football ${endpoint}: ${JSON.stringify(errors)}`);
+  const err = apiError(endpoint, json);
+  if (err) throw err;
 
   let response: T[] = json.response ?? [];
   // follow pagination (players endpoint)
