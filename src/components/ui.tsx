@@ -117,8 +117,13 @@ export function MatchRow({ f, showDate = false }: { f: FixtureRow; showDate?: bo
           <Cell label="X" p={p.probs.draw} on={pick.includes("X")} />
           <Cell label="2" p={p.probs.away} on={pick.includes("2")} />
           <span className="ml-1 flex w-3 justify-center">
-            {verdict === null ? <ConfDot level={p.confidence.level} /> : <span className={verdict ? "text-emerald-400" : "text-rose-400"}>{verdict ? "✓" : "✗"}</span>}
+            <ConfDot level={p.confidence.level} />
           </span>
+          {verdict !== null && (
+            <span className={`flex w-3 justify-center font-semibold ${verdict ? "text-emerald-400" : "text-rose-400"}`} title={verdict ? "Tipp richtig" : "Tipp falsch"}>
+              {verdict ? "✓" : "✗"}
+            </span>
+          )}
         </div>
       ) : (
         <span className="text-xs text-mute">–</span>
