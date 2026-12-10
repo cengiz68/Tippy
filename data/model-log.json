@@ -256,5 +256,90 @@
         -0.05
       ]
     }
+  },
+  {
+    "date": "2026-12-10T13:49:29.383Z",
+    "kind": "club",
+    "nTrain": 2695,
+    "nValid": 753,
+    "adopted": false,
+    "current": {
+      "n": 753,
+      "accuracy": 0.545816733067729,
+      "brier": 0.5706125086411,
+      "logLoss": 0.9642444107131976,
+      "goalsLogLoss": 1.7148810287480503,
+      "over25Accuracy": 0.5909694555112882,
+      "goalsMae": 1.473442192656603
+    },
+    "candidate": {
+      "n": 753,
+      "accuracy": 0.5511288180610889,
+      "brier": 0.5717379804607889,
+      "logLoss": 0.9663360475808868,
+      "goalsLogLoss": 1.7134399084817382,
+      "over25Accuracy": 0.5936254980079682,
+      "goalsMae": 1.473139905999717
+    },
+    "changes": {
+      "homeAdvElo": [
+        60,
+        45
+      ],
+      "h2hWeight": [
+        0.03,
+        0
+      ],
+      "rho": [
+        -0.1,
+        0
+      ],
+      "drawShift": [
+        0,
+        -0.1
+      ]
+    }
+  },
+  {
+    "date": "2026-12-10T13:49:29.383Z",
+    "kind": "nat",
+    "nTrain": 933,
+    "nValid": 551,
+    "adopted": false,
+    "current": {
+      "n": 551,
+      "accuracy": 0.6007259528130672,
+      "brier": 0.5175091296310378,
+      "logLoss": 0.8794786780496865,
+      "goalsLogLoss": 1.7303485824859453,
+      "over25Accuracy": 0.5898366606170599,
+      "goalsMae": 1.4785020995241782
+    },
+    "candidate": {
+      "n": 551,
+      "accuracy": 0.6007259528130672,
+      "brier": 0.5175091296310378,
+      "logLoss": 0.8794786780496865,
+      "goalsLogLoss": 1.7303485824859453,
+      "over25Accuracy": 0.5898366606170599,
+      "goalsMae": 1.4785020995241782
+    },
+    "changes": {}
+  },
+  {
+    "date": "2026-12-10T13:49:29.383Z",
+    "kind": "markt",
+    "nTrain": 21,
+    "nValid": 21,
+    "adopted": false,
+    "current": {
+      "accuracy": 0.2857142857142857,
+      "logLoss": 1.1199285076884438
+    },
+    "candidate": {
+      "accuracy": 0.2857142857142857,
+      "logLoss": 1.1199285076884438
+    },
+    "changes": {}
   }
 ]

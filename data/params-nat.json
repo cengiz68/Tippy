@@ -16,5 +16,6 @@
   "recentGoalsWeight": 0,
   "restWeight": 0,
   "goalsScale": 1.1,
-  "confHigh": 0.5
+  "confHigh": 0.5,
+  "marketWeight": 0.5
 }
