@@ -3,7 +3,7 @@ import { bestTipsRecord, liveRecord, type FixtureRow } from "@/lib/queries";
 import { localDay } from "@/lib/sync";
 import { agentNoteFor } from "@/lib/agent-notes";
 import { explainMiss } from "@/model/review";
-import { MARKETS, hits, marketLabel, marketsFor, type MarketKey } from "@/model/markets";
+import { FAMILY_OF, MARKETS, hits, marketLabel, marketsFor, type MarketKey } from "@/model/markets";
 import { dayLabel, shortName } from "@/components/ui";
 
 const KEYS = new Set(MARKETS.map((m) => m.key));
@@ -19,23 +19,44 @@ interface Row {
   agent: boolean;
 }
 
-function rows(): Row[] {
+/** why a tip was wrong – matching the kind of tip (result, goals, both teams score) */
+function missReason(g: FixtureRow, market: MarketKey): string {
+  const t = g.hg! + g.ag!;
+  switch (FAMILY_OF[market]) {
+    case "tore":
+      return `${t} ${t === 1 ? "Tor" : "Tore"} gefallen – der Tipp brauchte ${market.startsWith("O") ? "mehr" : "weniger"}.`;
+    case "beide":
+      return market === "BTTS" ? "Nicht beide Teams haben getroffen." : "Beide Teams haben getroffen.";
+    default:
+      return explainMiss(g.pred!, g.hg!, g.ag!, { home: g.home_name, away: g.away_name }).reasons[0];
+  }
+}
+
+function evaluate(g: FixtureRow, market: MarketKey, green: boolean, agent: boolean): Row {
+  const ok = hits(market, g.hg!, g.ag!);
+  const p = marketsFor(g.pred!).find((m) => m.key === market)?.p ?? null;
+  return { g, market, p, ok, reason: ok ? null : missReason(g, market), green, agent };
+}
+
+/** both lists for the last 3 days: green = the app's recommendation, agent = the tip the agent confirmed */
+function lists(): { green: Row[]; agent: Row[] } {
   const from = localDay(-3);
   const best = new Map(bestTipsRecord().map((t) => [t.id, t]));
-  return liveRecord()
-    .filter((g) => g.day >= from && g.pred && g.hg !== null && g.ag !== null)
-    .map((g) => {
-      const p = g.pred!;
-      const review = explainMiss(p, g.hg!, g.ag!, { home: g.home_name, away: g.away_name });
-      const note = agentNoteFor(g.id);
-      const agent = note?.verdict === "ok";
-      // the agent's tip if it rated one we know, else the best-tip market, else the app's recommendation
+  const games = liveRecord().filter((g) => g.day >= from && g.pred && g.hg !== null && g.ag !== null);
+  const green: Row[] = [], agent: Row[] = [];
+  for (const g of games) {
+    const p = g.pred!;
+    const note = agentNoteFor(g.id);
+    const isGreen = p.confidence.level === "hoch";
+    const isAgent = note?.verdict === "ok";
+    if (isGreen) green.push(evaluate(g, (p.pick?.label ?? p.tip) as MarketKey, true, isAgent));
+    if (isAgent) {
       const noteMarket = note?.market && KEYS.has(note.market as MarketKey) ? (note.market as MarketKey) : null;
-      const market: MarketKey = (agent && noteMarket) || best.get(g.id)?.market || ((p.pick?.label ?? p.tip) as MarketKey);
-      const prob = marketsFor(p).find((m) => m.key === market)?.p ?? null;
-      const ok = hits(market, g.hg!, g.ag!);
-      return { g, market, p: prob, ok, reason: ok ? null : review.reasons[0], green: p.confidence.level === "hoch", agent };
-    });
+      const market = noteMarket ?? best.get(g.id)?.market ?? ((p.pick?.label ?? p.tip) as MarketKey);
+      agent.push(evaluate(g, market, isGreen, true));
+    }
+  }
+  return { green, agent };
 }
 
 function Score({ label, list, tone }: { label: string; list: Row[]; tone: string }) {
@@ -93,10 +114,8 @@ function Block({ title, hint, list }: { title: string; hint: string; list: Row[]
 }
 
 export default function SichereTipps() {
-  const all = rows();
-  const green = all.filter((r) => r.green);
-  const agent = all.filter((r) => r.agent);
-  const both = all.filter((r) => r.green && r.agent);
+  const { green, agent } = lists();
+  const both = agent.filter((r) => r.green);
   return (
     <div className="space-y-5">
       <div>
