@@ -341,5 +341,94 @@
       "logLoss": 1.1199285076884438
     },
     "changes": {}
+  },
+  {
+    "date": "2026-12-16T14:53:22.706Z",
+    "kind": "club",
+    "nTrain": 2656,
+    "nValid": 801,
+    "adopted": false,
+    "current": {
+      "n": 801,
+      "accuracy": 0.5380774032459426,
+      "brier": 0.5761393497141297,
+      "logLoss": 0.9718198402561807,
+      "goalsLogLoss": 1.7053835120912346,
+      "over25Accuracy": 0.5980024968789014,
+      "goalsMae": 1.45872319831257
+    },
+    "candidate": {
+      "n": 801,
+      "accuracy": 0.5368289637952559,
+      "brier": 0.5772977859284056,
+      "logLoss": 0.973992971248778,
+      "goalsLogLoss": 1.705038563537279,
+      "over25Accuracy": 0.6004993757802747,
+      "goalsMae": 1.4585157281473173
+    },
+    "changes": {
+      "eloWeight": [
+        0.7,
+        0.6
+      ],
+      "homeAdvElo": [
+        60,
+        45
+      ],
+      "h2hWeight": [
+        0.03,
+        0
+      ],
+      "rho": [
+        -0.1,
+        0
+      ],
+      "drawShift": [
+        0,
+        -0.1
+      ]
+    }
+  },
+  {
+    "date": "2026-12-16T14:53:22.706Z",
+    "kind": "nat",
+    "nTrain": 941,
+    "nValid": 533,
+    "adopted": false,
+    "current": {
+      "n": 533,
+      "accuracy": 0.6116322701688556,
+      "brier": 0.5082148860613238,
+      "logLoss": 0.8676184505288019,
+      "goalsLogLoss": 1.7331206210605454,
+      "over25Accuracy": 0.5853658536585366,
+      "goalsMae": 1.4799364143995006
+    },
+    "candidate": {
+      "n": 533,
+      "accuracy": 0.6116322701688556,
+      "brier": 0.5082148860613238,
+      "logLoss": 0.8676184505288019,
+      "goalsLogLoss": 1.7331206210605454,
+      "over25Accuracy": 0.5853658536585366,
+      "goalsMae": 1.4799364143995006
+    },
+    "changes": {}
+  },
+  {
+    "date": "2026-12-16T14:53:22.706Z",
+    "kind": "markt",
+    "nTrain": 48,
+    "nValid": 48,
+    "adopted": false,
+    "current": {
+      "accuracy": 0.3333333333333333,
+      "logLoss": 1.0942574645224028
+    },
+    "candidate": {
+      "accuracy": 0.3333333333333333,
+      "logLoss": 1.0942574645224028
+    },
+    "changes": {}
   }
 ]
