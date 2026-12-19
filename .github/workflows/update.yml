@@ -43,6 +43,8 @@ jobs:
         env:
           FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          # Sicherheitsabstand zum Free-Plan (100/Tag), damit das Konto nicht wieder gesperrt wird
+          API_DAILY_LIMIT: "80"
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
