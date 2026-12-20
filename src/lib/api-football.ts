@@ -12,6 +12,8 @@ export function apiError(endpoint: string, json: any): Error | null {
   const errors = json?.errors && !Array.isArray(json.errors) ? json.errors : {};
   if (errors.plan) return new PlanError(String(errors.plan));
   if (errors.access) return new AccessError(String(errors.access));
+  // no or invalid key (e.g. GitHub secret missing): retrying every run is pointless, treat it like a blocked account
+  if (errors.token) return new AccessError(String(errors.token));
   if (Object.keys(errors).length) return new Error(`API-Football ${endpoint}: ${JSON.stringify(errors)}`);
   return null;
 }
