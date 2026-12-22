@@ -430,5 +430,94 @@
       "logLoss": 1.0942574645224028
     },
     "changes": {}
+  },
+  {
+    "date": "2026-12-22T14:53:36.232Z",
+    "kind": "club",
+    "nTrain": 2627,
+    "nValid": 840,
+    "adopted": false,
+    "current": {
+      "n": 840,
+      "accuracy": 0.544047619047619,
+      "brier": 0.57271415171851,
+      "logLoss": 0.967162991581932,
+      "goalsLogLoss": 1.6997978098811897,
+      "over25Accuracy": 0.6035714285714285,
+      "goalsMae": 1.446439266638756
+    },
+    "candidate": {
+      "n": 840,
+      "accuracy": 0.5416666666666666,
+      "brier": 0.5735078033452276,
+      "logLoss": 0.9687845923597184,
+      "goalsLogLoss": 1.6997472782718428,
+      "over25Accuracy": 0.6059523809523809,
+      "goalsMae": 1.4462253338099917
+    },
+    "changes": {
+      "eloWeight": [
+        0.7,
+        0.6
+      ],
+      "homeAdvElo": [
+        60,
+        45
+      ],
+      "h2hWeight": [
+        0.03,
+        0
+      ],
+      "rho": [
+        -0.1,
+        0
+      ],
+      "drawShift": [
+        0,
+        -0.1
+      ]
+    }
+  },
+  {
+    "date": "2026-12-22T14:53:36.232Z",
+    "kind": "nat",
+    "nTrain": 957,
+    "nValid": 505,
+    "adopted": false,
+    "current": {
+      "n": 505,
+      "accuracy": 0.6138613861386139,
+      "brier": 0.508374122641207,
+      "logLoss": 0.867847932425557,
+      "goalsLogLoss": 1.7270328766753495,
+      "over25Accuracy": 0.5881188118811881,
+      "goalsMae": 1.4734591110387323
+    },
+    "candidate": {
+      "n": 505,
+      "accuracy": 0.6138613861386139,
+      "brier": 0.508374122641207,
+      "logLoss": 0.867847932425557,
+      "goalsLogLoss": 1.7270328766753495,
+      "over25Accuracy": 0.5881188118811881,
+      "goalsMae": 1.4734591110387323
+    },
+    "changes": {}
+  },
+  {
+    "date": "2026-12-22T14:53:36.232Z",
+    "kind": "markt",
+    "nTrain": 64,
+    "nValid": 64,
+    "adopted": false,
+    "current": {
+      "accuracy": 0.421875,
+      "logLoss": 1.0165299366125813
+    },
+    "candidate": {
+      "accuracy": 0.421875,
+      "logLoss": 1.0165299366125813
+    },
+    "changes": {}
   }
 ]
