@@ -159,7 +159,7 @@ export async function runSync(log: (s: string) => void = console.log) {
   const days = fdOk ? Array.from({ length: 9 }, (_, i) => localDay(i - 1)) : [localDay(-1), localDay(0), localDay(1)];
   const apiDays = [localDay(-1), localDay(0), localDay(1)];
   const fixturesByDay = new Map<string, any[]>();
-  // a blocked account (e.g. suspended) answers every call with the same error: pause API-Football for a day
+  // a blocked account (e.g. suspended) answers every call with the same error: pause API-Football for a week
   const apiBlockedUntil = getMeta("api_football_blocked_until");
   if (apiBlockedUntil && apiBlockedUntil >= localDay(0)) {
     log(`API-Football: Konto gesperrt – Abfragen pausiert bis ${apiBlockedUntil}.`);
@@ -172,8 +172,8 @@ export async function runSync(log: (s: string) => void = console.log) {
         log(`${day}: ${mine.length} Spiele in den gewählten Wettbewerben`);
       } catch (e) {
         if (e instanceof AccessError) {
-          setMeta("api_football_blocked_until", localDay(0));
-          log(`API-Football: Konto gesperrt (${e.message}) – keine weiteren Abfragen bis morgen.`);
+          setMeta("api_football_blocked_until", localDay(6));
+          log(`API-Football: Konto gesperrt (${e.message}) – Abfragen pausiert für eine Woche.`);
           break;
         }
         log(`${day}: ${(e as Error).message}`);

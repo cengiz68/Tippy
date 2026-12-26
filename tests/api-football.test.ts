@@ -11,6 +11,10 @@ describe("API-Football errors", () => {
     expect(e).toBeInstanceOf(AccessError);
     expect(e?.message).toContain("suspended");
   });
+  it("treats a missing or invalid key like a blocked account", () => {
+    const e = apiError("status", { errors: { token: "Error/Missing application key." } });
+    expect(e).toBeInstanceOf(AccessError);
+  });
   it("recognises a missing plan", () => {
     expect(apiError("injuries", { errors: { plan: "Free plans do not have access" } })).toBeInstanceOf(PlanError);
   });
